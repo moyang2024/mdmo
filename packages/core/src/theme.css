@@ -392,27 +392,22 @@ pre.mdmo-diagram-host:hover > .mdmo-diagram__btn,
   margin: 0 auto;
 }
 
-/* 立体感：节点/参与者/备注投影悬浮（终审后跟进·视觉打磨第二批） */
-.mdmo .mermaid .node,
-.mdmo .mermaid .actor,
-.mdmo .mermaid .note {
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.28));
-}
-
-/* 悬停亮度反馈：刻意不改几何位置——transform 抬升会让指针压在节点边缘时
-   hover↔unhover 振荡（节点移出指针又落回），表现为频繁闪烁 */
+/* 立体感与悬停：描边加深 + 悬停变主题橙。
+   刻意不用 SVG filter（drop-shadow / brightness）——filter 区域与无限虚线流动动画
+   叠加时 Chrome 会逐帧重栅格化重叠区域，表现为图表闪烁（VSCode/Chrome 同源问题） */
 .mdmo .mermaid .node rect,
 .mdmo .mermaid .node circle,
 .mdmo .mermaid .node ellipse,
 .mdmo .mermaid .node polygon {
-  transition: filter 0.15s ease;
+  stroke-width: 1.6;
+  transition: stroke 0.15s ease;
 }
 
 .mdmo .mermaid .node:hover rect,
 .mdmo .mermaid .node:hover circle,
 .mdmo .mermaid .node:hover ellipse,
 .mdmo .mermaid .node:hover polygon {
-  filter: brightness(1.12);
+  stroke: #d97757;
 }
 
 /* 粒子流动动画：连线虚线滚动（流动感） */
