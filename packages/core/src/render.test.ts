@@ -230,7 +230,7 @@ describe('shell：图表灯箱（全屏查看 + 缩放）', () => {
     root.innerHTML = html
     // 模拟水合完成：占位内已有 svg（enhanceDiagrams 只认已水合图表）
     root.querySelectorAll('pre.mermaid').forEach((pre) => {
-      pre.innerHTML = '<svg width="10" height="10"></svg>'
+      pre.innerHTML = '<svg viewBox="0 0 10 10" width="10" height="10"></svg>'
     })
     document.body.appendChild(root)
     return root
@@ -242,6 +242,11 @@ describe('shell：图表灯箱（全屏查看 + 缩放）', () => {
     expect(root.querySelectorAll('.mdmo-diagram__btn')).toHaveLength(1)
     enhanceDiagrams(root)
     expect(root.querySelectorAll('.mdmo-diagram__btn')).toHaveLength(1)
+    // 按钮 + pre 被包装进非滚动容器（宽/高图滚动时按钮始终可达）
+    const wrap = root.querySelector('.mdmo-diagram-wrap')
+    expect(wrap).toBeTruthy()
+    expect(wrap?.querySelector('pre.mermaid')).toBeTruthy()
+    expect(wrap?.querySelector('.mdmo-diagram__btn')).toBeTruthy()
     // 未水合占位（无 svg）不误加
     const empty = document.createElement('div')
     empty.innerHTML = '<pre class="mermaid">graph TD</pre>'
@@ -260,6 +265,10 @@ describe('shell：图表灯箱（全屏查看 + 缩放）', () => {
     expect(overlay.querySelector('.mdmo-lightbox__zoom-label')?.textContent).toContain('100')
     ;(overlay.querySelector('.mdmo-lightbox__zoom-in') as HTMLButtonElement).click()
     expect(overlay.querySelector('.mdmo-lightbox__zoom-label')?.textContent).toContain('120')
+    // 缩放走 svg 原生宽高属性（非 CSS zoom/transform）：viewBox 10 → 12
+    const lbSvg = overlay.querySelector('svg') as SVGSVGElement
+    expect(lbSvg.getAttribute('width')).toBe('12')
+    expect(lbSvg.getAttribute('height')).toBe('12')
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     expect(document.querySelector('.mdmo-lightbox')).toBeNull()
     root.remove()

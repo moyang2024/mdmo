@@ -147,15 +147,21 @@ function legacyCopy(text: string): void {
 }
 
 // 图表灯箱（全屏查看 + 缩放）：enhanceDiagrams 给每个已水合的 mermaid 图表加全屏按钮
-// （宿主在 hydrateMermaid 完成后调用）；openDiagramLightbox 用纯 CSS 覆盖层铺满视口展示
-// 图表克隆——刻意不用 Fullscreen API（VSCode webview iframe 沙箱无 allow-fullscreen），
-// 两端行为一致。缩放用 zoom（参与布局，滚动区随缩放正确增长）；Esc / 点击遮罩空白关闭。
+// （宿主在 hydrateMermaid 完成后调用）。按钮挂在 pre 外层的包装 div 上（非滚动容器内）——
+// 宽图/高图横向或纵向滚动时按钮始终钉在可视区右上角。openDiagramLightbox 用纯 CSS 覆盖层
+// 铺满视口展示图表克隆——刻意不用 Fullscreen API（VSCode webview iframe 沙箱无
+// allow-fullscreen），两端行为一致。缩放改用 svg 原生宽高属性（带 viewBox 等比缩放）：
+// CSS zoom 在 Chromium 有重绘/命中偏移怪癖（内容向原点方向闪烁），transform 又不参与
+// 布局（滚动区不随缩放增长）；宽高属性两者皆无。默认以「适应」打开（整图可见）。
 export function enhanceDiagrams(root: ParentNode): void {
   const pres = root.querySelectorAll('pre.mermaid')
   for (const pre of Array.from(pres)) {
     if (pre.querySelector('svg') === null) continue // 未水合占位不误加
-    if (pre.querySelector('.mdmo-diagram__btn')) continue // 幂等
-    pre.classList.add('mdmo-diagram-host')
+    if (pre.parentElement?.classList.contains('mdmo-diagram-wrap')) continue // 幂等
+    const wrap = document.createElement('div')
+    wrap.className = 'mdmo-diagram-wrap'
+    pre.replaceWith(wrap)
+    wrap.append(pre)
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'mdmo-diagram__btn'
@@ -166,7 +172,7 @@ export function enhanceDiagrams(root: ParentNode): void {
       const svg = pre.querySelector('svg')
       if (svg) openDiagramLightbox(svg)
     })
-    pre.appendChild(btn)
+    wrap.appendChild(btn)
   }
 }
 
@@ -184,8 +190,20 @@ export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
   inner.className = 'mdmo-lightbox__inner'
 
   let scale = 1
+  // 自然尺寸优先取 viewBox（mermaid 成图必带），svg 属性等比缩放（零 CSS zoom/transform）
+  const vb = sourceSvg.viewBox.baseVal
+  const natural = {
+    w: vb.width || sourceSvg.width.baseVal.value || 1,
+    h: vb.height || sourceSvg.height.baseVal.value || 1,
+  }
+  const hasViewBox = vb.width > 0
   const apply = (): void => {
-    inner.style.zoom = String(scale)
+    if (hasViewBox) {
+      svgClone.setAttribute('width', String(natural.w * scale))
+      svgClone.setAttribute('height', String(natural.h * scale))
+    } else {
+      inner.style.zoom = String(scale) // 兜底：无 viewBox 的 svg 退回 zoom
+    }
     label.textContent = `${Math.round(scale * 100)}%`
   }
   const zoomBy = (factor: number): void => {
@@ -204,6 +222,7 @@ export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
 
   const svgClone = sourceSvg.cloneNode(true) as SVGSVGElement
   svgClone.classList.add('mdmo-lightbox__svg')
+  svgClone.removeAttribute('style') // 去掉 mermaid 可能内联的 max-width（与属性缩放冲突）
   inner.appendChild(svgClone)
   stage.appendChild(inner)
 
@@ -216,9 +235,14 @@ export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
   const onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') close()
   }
+  // 适应：整图可见为上限，不放大；宿主环境不可测量（jsdom clientWidth=0）时保持 100%
   const fit = (): void => {
-    const box = svgClone.getBoundingClientRect()
-    scale = Math.min(1, (stage.clientWidth - 32) / (box.width || 1), (stage.clientHeight - 32) / (box.height || 1))
+    if (stage.clientWidth <= 0) {
+      scale = 1
+      apply()
+      return
+    }
+    scale = Math.max(0.2, Math.min(1, (stage.clientWidth - 32) / natural.w, (stage.clientHeight - 32) / natural.h))
     apply()
   }
   bar.append(
@@ -248,6 +272,7 @@ export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
   document.addEventListener('keydown', onKey, true)
 
   overlay.append(bar, stage)
+  fit() // 默认适应：整图可见（大图不再只露顶部一条），不放大超 100%
   document.body.appendChild(overlay)
   apply()
 }

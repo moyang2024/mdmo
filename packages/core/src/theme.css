@@ -284,8 +284,9 @@
   overflow-x: auto;
 }
 
-/* 图表全屏按钮（enhanceDiagrams 生成）：悬停图表时浮现于右上角 */
-pre.mdmo-diagram-host {
+/* 图表全屏按钮（enhanceDiagrams 生成）：按钮挂在非滚动包装层上，宽/高图滚动时
+   始终钉在可视区右上角；悬停包装层时浮现 */
+.mdmo-diagram-wrap {
   position: relative;
 }
 
@@ -307,7 +308,7 @@ pre.mdmo-diagram-host {
   transition: opacity 0.15s, color 0.15s, border-color 0.15s;
 }
 
-pre.mdmo-diagram-host:hover > .mdmo-diagram__btn,
+.mdmo-diagram-wrap:hover > .mdmo-diagram__btn,
 .mdmo-diagram__btn:focus-visible {
   opacity: 1;
 }
