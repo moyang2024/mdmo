@@ -32,4 +32,26 @@ async function init(): Promise<void> {
   }
 }
 
+// 主题三态开关：写 chrome.storage.local（content script 经 storage.onChanged 热跟随）
+type ThemeMode = 'auto' | 'light' | 'dark'
+
+async function initTheme(): Promise<void> {
+  const seg = document.querySelector('#theme .seg')
+  if (!seg) return
+  const buttons = [...seg.querySelectorAll<HTMLButtonElement>('button[data-mode]')]
+  const applyActive = (mode: ThemeMode): void => {
+    for (const b of buttons) b.dataset.active = String(b.dataset.mode === mode)
+  }
+  const stored: { theme?: unknown } = await chrome.storage.local.get('theme')
+  applyActive(stored.theme === 'light' || stored.theme === 'dark' ? stored.theme : 'auto')
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      const mode = (b.dataset.mode === 'light' || b.dataset.mode === 'dark' ? b.dataset.mode : 'auto') as ThemeMode
+      void chrome.storage.local.set({ theme: mode })
+      applyActive(mode)
+    })
+  }
+}
+
 void init()
+void initTheme()

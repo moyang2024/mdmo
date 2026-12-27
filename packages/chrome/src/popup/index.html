@@ -66,6 +66,35 @@
         font-size: 13px;
         color: #4a7a43;
       }
+      #theme {
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid #e8e4da;
+      }
+      #theme .label {
+        display: block;
+        font-size: 13px;
+        color: #55524c;
+        margin-bottom: 6px;
+      }
+      #theme .seg {
+        display: flex;
+        gap: 6px;
+      }
+      #theme .seg button {
+        width: auto;
+        flex: 1;
+        padding: 6px 4px;
+        font-size: 12px;
+        background: #f0eee6;
+        color: #141413;
+        border-color: #e3dfd3;
+      }
+      #theme .seg button[data-active="true"] {
+        background: #d97757;
+        color: #ffffff;
+        border-color: #d97757;
+      }
     </style>
   </head>
   <body>
@@ -73,6 +102,14 @@
     <main>
       <p id="status" data-state="no"><span class="dot"></span><span class="text">正在检测…</span></p>
       <div id="actions"></div>
+      <div id="theme">
+        <span class="label">预览主题（已打开页面自动跟随）</span>
+        <div class="seg">
+          <button data-mode="auto" data-active="true">跟随系统</button>
+          <button data-mode="light">浅色</button>
+          <button data-mode="dark">深色</button>
+        </div>
+      </div>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

@@ -3,6 +3,7 @@
   "name": "mdmo",
   "version": "0.1.0",
   "host_permissions": ["file:///*"],
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": [

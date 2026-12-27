@@ -65,6 +65,18 @@ function showErrorPage(title: string, message: string): void {
   applyTheme(document, 'auto')
 }
 
+// 主题模式（popup 主题开关写 chrome.storage.local，content 读取）：
+//   auto = 跟随系统（matchMedia）；light/dark = 手动锁定
+type ThemeMode = 'auto' | 'light' | 'dark'
+async function getThemeMode(): Promise<ThemeMode> {
+  const stored: { theme?: unknown } = await chrome.storage.local.get('theme')
+  const v = stored.theme
+  return v === 'light' || v === 'dark' ? v : 'auto'
+}
+function resolveDark(mode: ThemeMode): boolean {
+  return mode === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark'
+}
+
 async function takeover(): Promise<void> {
   // 简报 Step 3：location.href 匹配 .md 才接管（manifest matches 之外的双保险）
   if (!MD_PATH_RE.test(location.pathname)) return
@@ -102,16 +114,32 @@ async function takeover(): Promise<void> {
     `<title>${escapeHtml(title)}</title></head>` +
     `<body class="mdmo">${rendered.html}</body>`
 
-  // 顺序钉死：替换 → mermaid → TOC → 主题。mermaid 异步水合不阻塞后续（SVG 就绪即换占位）
-  const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
+  // 顺序钉死：替换 → mermaid → TOC → 主题。mermaid 配色是水合时按主题「烧」进 SVG 的，
+  // 主题变化必须经 rerenderIfMd 整页重渲染才能跟随（applyTheme 只翻 CSS 变量）
+  const mode = await getThemeMode()
   enhanceCodeBlocks(document.body)
-  hydrateMermaid(document.body, prefersDark ? 'dark' : 'light')
+  hydrateMermaid(document.body, resolveDark(mode) ? 'dark' : 'light')
     .then(() => enhanceDiagrams(document.body))
     .catch((e: unknown) =>
     console.warn('[mdmo] mermaid 水合失败', e),
   )
   document.body.appendChild(createTocPanel(rendered.toc))
-  applyTheme(document, 'auto')
+  applyTheme(document, mode)
 }
+
+// 主题热切换重渲染：popup 切换（storage.onChanged）与系统主题切换（matchMedia change，
+// 仅 auto 模式需要）都触发整页重渲染；列表器挂 window/chrome 层，整文档替换后仍存活
+async function rerenderIfMd(): Promise<void> {
+  if (MD_PATH_RE.test(location.pathname)) await takeover()
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.theme) void rerenderIfMd()
+})
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  void getThemeMode().then(mode => {
+    if (mode === 'auto') void rerenderIfMd()
+  })
+})
 
 void takeover()
