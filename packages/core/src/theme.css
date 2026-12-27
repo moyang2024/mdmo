@@ -439,14 +439,19 @@
 }
 
 /* 边线标签（是/否/条件文字）：底色块 + 内边距——线从文字下方走，文字有呼吸空隙。
-   选择器刻意全局（不带 .mdmo .mermaid 前缀）：mermaid 给标签框定尺寸发生在它的
-   测量环节，测量用的临时元素不在 .mdmo 作用域内——padding 必须在测量时就生效，
-   框才会把左右留白算进去（edgeLabelBackground 主题变量填充标签 rect） */
+   两处刻意为之：
+   1. 选择器全局（不带 .mdmo .mermaid 前缀）：mermaid 的测量环节临时元素不在作用域内，
+      padding 必须在测量时就生效，框才会把左右留白算进去；
+   2. 背景用 !important 不透明覆盖：mermaid 内部会把 edgeLabelBackground 强制降为
+      0.5 透明度（rgba(...,0.5)，淡到看不出底色块），其注入规则带 mermaid-<id> 选择器，
+      只有用 !important 才能压过（本仓 .edgeLabel 类名仅 mermaid 产出，无外溢风险） */
 .edgeLabel div,
 .edgeLabel span,
 .edgeLabel p,
+.edgeLabel .labelBkg,
 .labelBkg div {
   padding: 2px 7px;
+  background-color: var(--mdmo-bg, #FAF9F5) !important;
 }
 
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
