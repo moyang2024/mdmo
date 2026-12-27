@@ -40,9 +40,16 @@ function post(msg: WebviewToHost): void {
 }
 
 // file:///E:/a/b.md → E:/a/b.md：openMd 按协议上报文件系统绝对路径（宿主侧 Uri.file 直收）；
-// 百分号解码 + Windows 盘符去前导斜杠
+// 百分号解码 + Windows 盘符去前导斜杠。
+// decodeURIComponent 对病态百分号编码（如 %2.md，WHATWG URL 不校验 % 后须十六进制）会抛
+// URIError：解码失败回退原始 pathname 保派发不中断（与其他路径同样守「绝不抛」）。
 function fileUrlToFsPath(url: URL): string {
-  const pathname = decodeURIComponent(url.pathname)
+  let pathname: string
+  try {
+    pathname = decodeURIComponent(url.pathname)
+  } catch {
+    pathname = url.pathname
+  }
   return /^\/[A-Za-z]:/.test(pathname) ? pathname.slice(1) : pathname
 }
 
