@@ -1,5 +1,28 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { mountAnnotate } from './annotate'
+
+// ResizeObserver 桩：jsdom 无此 API；捕获回调与观察目标，供「文档增高同步」与
+// 「换宿主重挂后重新观察新 body」用例手动触发/断言。必须在首次 mountAnnotate（buildOnce）之前就位。
+beforeAll(() => {
+  class RO {
+    cb: () => void
+    constructor(fn: () => void) {
+      this.cb = fn
+      ;(globalThis as { __roCb?: () => void }).__roCb = fn
+    }
+    targets: Element[] = []
+    observe(el: Element): void {
+      this.targets.push(el)
+      ;(globalThis as { __roTargets?: Element[] }).__roTargets = this.targets
+    }
+    disconnect(): void {
+      this.targets = []
+      ;(globalThis as { __roTargets?: Element[] }).__roTargets = this.targets
+    }
+    unobserve(): void {}
+  }
+  ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO
+})
 
 // 单例根节点跨用例存活（模块级引用）：先把撤销栈抽干回空，再清墨迹防泄漏，最后摘出文档
 afterEach(() => {
@@ -8,6 +31,7 @@ afterEach(() => {
   while (undo && !undo.hasAttribute('disabled')) click(undo)
   r.querySelectorAll('path.mdmo-annotate-stroke').forEach(p => p.remove())
   r.classList.remove('mdmo-annotate--eraser')
+  r.classList.remove('mdmo-annotate--active')
   r.remove()
 })
 
@@ -176,5 +200,33 @@ describe('橡皮与撤销', () => {
     const root = mountAnnotate()
     expect(() => click(root.querySelector('.mdmo-annotate-undo')!)).not.toThrow()
     expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(0)
+  })
+})
+
+describe('终审修复', () => {
+  it('文档增高（异步水合/图片加载）后覆盖层尺寸跟随（ResizeObserver）', () => {
+    const root = mountAnnotate()
+    const roCb = (globalThis as { __roCb?: () => void }).__roCb
+    expect(roCb).toBeTruthy() // buildOnce 已装配观察器
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 9000 })
+    roCb!()
+    expect(root.querySelector('.mdmo-annotate-svg')!.getAttribute('viewBox')).toContain('9000')
+  })
+  it('换宿主重挂后重新观察新 body（Chrome 整文档替换场景，终审 I-1）', () => {
+    const root = mountAnnotate()
+    const newBody = document.createElement('body')
+    document.documentElement.replaceChild(newBody, document.body)
+    mountAnnotate() // 重挂：必须 disconnect 旧目标并重新观察当前 body
+    const targets = (globalThis as { __roTargets?: Element[] }).__roTargets ?? []
+    expect(targets).toContain(newBody)
+    expect(root.parentElement).toBe(newBody)
+  })
+  it('无障碍：所有按钮均有非空 title（spec 交互规格）', () => {
+    const root = mountAnnotate()
+    const buttons = [...root.querySelectorAll('button')]
+    expect(buttons.length).toBeGreaterThanOrEqual(8)
+    for (const b of buttons) {
+      expect(b.getAttribute('title'), `button.${b.className} 缺 title`).toBeTruthy()
+    }
   })
 })

@@ -88,6 +88,18 @@ function syncSize(): void {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
 }
 
+/** 文档尺寸观察：mermaid/图片异步水合会在挂载之后增高文档，只靠 window resize 会留死区
+ * （终审 I-1）。ResizeObserver 盯 html/body，增高即同步；环境缺失则退化为仅 window resize。
+ * Chrome 整文档替换会换掉 body：观察器必须随每次挂载重新观察当前 body（hook 在 mountAnnotate）。 */
+let resizeObserver: ResizeObserver | null = null
+function watchDocumentResize(): void {
+  if (typeof ResizeObserver === 'undefined') return
+  if (!resizeObserver) resizeObserver = new ResizeObserver(() => syncSize())
+  resizeObserver.disconnect()
+  resizeObserver.observe(document.documentElement)
+  resizeObserver.observe(document.body)
+}
+
 /** 激活态即根节点 class：CSS 据此分层（idle 998 / 激活 1001）并显隐 FAB 与工具条。 */
 function setActive(on: boolean): void {
   root?.classList.toggle('mdmo-annotate--active', on)
@@ -168,6 +180,7 @@ function buildOnce(): void {
   fab.type = 'button'
   fab.className = 'mdmo-annotate-fab'
   fab.setAttribute('aria-label', '批注')
+  fab.title = '批注'
   fab.textContent = '✎'
   layer = document.createElement('div')
   layer.className = 'mdmo-annotate-layer'
@@ -184,6 +197,7 @@ function buildOnce(): void {
     b.className = 'mdmo-annotate-color'
     b.dataset.color = String(i)
     b.setAttribute('aria-label', COLOR_LABELS[i])
+    b.title = COLOR_LABELS[i]
     const dot = document.createElement('span')
     dot.style.background = c
     b.appendChild(dot)
@@ -199,6 +213,7 @@ function buildOnce(): void {
     b.className = 'mdmo-annotate-width'
     b.dataset.width = String(i)
     b.setAttribute('aria-label', WIDTH_LABELS[i])
+    b.title = WIDTH_LABELS[i]
     b.addEventListener('click', () => {
       widthIdx = i
       syncSelection()
@@ -209,6 +224,7 @@ function buildOnce(): void {
   tool.type = 'button'
   tool.className = 'mdmo-annotate-tool'
   tool.setAttribute('aria-label', '橡皮')
+  tool.title = '橡皮'
   tool.textContent = '橡皮'
   tool.dataset.active = 'false'
   tool.addEventListener('click', () => {
@@ -220,6 +236,7 @@ function buildOnce(): void {
   undoBtn.type = 'button'
   undoBtn.className = 'mdmo-annotate-undo'
   undoBtn.setAttribute('aria-label', '撤销')
+  undoBtn.title = '撤销'
   undoBtn.textContent = '撤销'
   undoBtn.addEventListener('click', () => undo())
   bar.appendChild(undoBtn)
@@ -227,6 +244,7 @@ function buildOnce(): void {
   clearBtn.type = 'button'
   clearBtn.className = 'mdmo-annotate-clear'
   clearBtn.setAttribute('aria-label', '清空')
+  clearBtn.title = '清空'
   clearBtn.textContent = '清空'
   clearBtn.addEventListener('click', () => clearAll())
   bar.appendChild(clearBtn)
@@ -234,6 +252,7 @@ function buildOnce(): void {
   exit.type = 'button'
   exit.className = 'mdmo-annotate-exit'
   exit.setAttribute('aria-label', '退出批注')
+  exit.title = '退出批注'
   exit.textContent = '退出'
   bar.appendChild(exit)
   layer.appendChild(svg)
@@ -258,6 +277,7 @@ export function mountAnnotate(host: ParentNode = document.body): HTMLElement {
   buildOnce()
   root!.remove()
   syncSize()
+  watchDocumentResize() // 重挂即重新观察当前 body（宿主重渲染会换 body，旧目标已死）
   host.appendChild(root!)
   return root!
 }
