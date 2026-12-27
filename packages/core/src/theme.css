@@ -439,27 +439,27 @@
 }
 
 /* 边线标签（是/否/条件文字）视觉：单一实色底块 + 内边距。
-   mermaid 会多层上底色（labelBkg 半透明白 + 测量框贴文字），套上外层不透明底后
-   呈现灰白双框嵌套。处理：原生层（labelBkg/中间 div/rect）全部透明，
-   仅内层文字 span 持唯一不透明主题底色块；无 span 的变体结构用 :has 兜底 */
-.edgeLabel .labelBkg,
-.edgeLabel div,
+   实测结论（CDP 量测）：div.labelBkg 是 table-cell（inline style），padding 在它身上
+   水平垂直都生效（框尺寸 = 文字 + padding）；span 是 inline，水平 padding 在该布局下
+   不渲染——底色块只画 div，span 恒透明，避免双框/竖条。空标签（无文字连线的占位）
+   整体 display:none，否则会渲染成一条带 padding 的白色小竖条 */
 .edgeLabel rect {
-  background-color: transparent !important;
   fill: transparent !important;
 }
 
-.edgeLabel span:not(:empty) {
+.edgeLabel .labelBkg,
+.edgeLabel div {
   padding: 2px 7px;
   background-color: var(--mdmo-bg, #faf9f5) !important;
-  border-radius: 4px;
 }
 
-/* 无 span 的变体结构兜底；:empty 守卫排除空标签——空标签涂底色会变成莫名白块 */
-.edgeLabel div:not(:has(span)):not(:empty),
-.labelBkg div:not(:has(span)):not(:empty) {
-  padding: 2px 7px;
-  background-color: var(--mdmo-bg, #faf9f5) !important;
+.edgeLabel span {
+  background-color: transparent !important;
+}
+
+.edgeLabel span:empty,
+.edgeLabel div:has(> span:empty) {
+  display: none !important;
 }
 
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
