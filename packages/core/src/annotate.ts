@@ -23,7 +23,12 @@ function syncSize(): void {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
 }
 
-/** 一次性构建批注 DOM（FAB 入口 / 墨迹层 / 工具条）与 window 级监听。 */
+/** 激活态即根节点 class：CSS 据此分层（idle 998 / 激活 1001）并显隐 FAB 与工具条。 */
+function setActive(on: boolean): void {
+  root?.classList.toggle('mdmo-annotate--active', on)
+}
+
+/** 一次性构建批注 DOM（FAB 入口 / 墨迹层 / 工具条）与 window/document 级监听。 */
 function buildOnce(): void {
   if (root) return
   root = document.createElement('div')
@@ -38,8 +43,20 @@ function buildOnce(): void {
   svg.setAttribute('class', 'mdmo-annotate-svg')
   bar = document.createElement('div')
   bar.className = 'mdmo-annotate-bar'
+  const exit = document.createElement('button')
+  exit.type = 'button'
+  exit.className = 'mdmo-annotate-exit'
+  exit.setAttribute('aria-label', '退出批注')
+  exit.textContent = '退出'
+  bar.appendChild(exit)
   layer.appendChild(svg)
   root.append(fab, layer, bar)
+  fab.addEventListener('click', () => setActive(true))
+  exit.addEventListener('click', () => setActive(false))
+  // Esc 仅在激活态退出；监听挂 document 层——Chrome 整文档替换不换 document 对象，监听存活
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && root?.classList.contains('mdmo-annotate--active')) setActive(false)
+  })
   window.addEventListener('resize', syncSize)
 }
 
