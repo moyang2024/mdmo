@@ -1,9 +1,9 @@
 // Chrome 商店打包：packages/chrome/dist → releases/mdmo-chrome-v<version>.zip
-// 用 PowerShell Compress-Archive（Windows 主力环境，无额外依赖）。
-import { execSync } from 'node:child_process'
-import { readFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
+// yazl 纯 Node 打包（跨平台，CI linux 与本地 Windows 一致），manifest 位于 zip 根。
+import { readdirSync, mkdirSync, existsSync, rmSync, createWriteStream, readFileSync } from 'node:fs'
+import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ZipFile } from 'yazl'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const { version } = JSON.parse(readFileSync(resolve(root, 'packages/chrome/public/manifest.json'), 'utf8'))
@@ -17,9 +17,15 @@ if (!existsSync(resolve(dist, 'manifest.json'))) {
 }
 mkdirSync(outDir, { recursive: true })
 if (existsSync(out)) rmSync(out)
-// Compress-Archive 需要把内容放进一级目录名的 zip：先平铺 dist 内容
-execSync(
-  `powershell -NoProfile -Command "Compress-Archive -Path '${dist.replace(/\//g, '\\')}\\*' -DestinationPath '${out.replace(/\//g, '\\')}' -Force"`,
-  { stdio: 'inherit' },
-)
-console.log('packed:', out)
+
+const zf = new ZipFile()
+function addDir(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name)
+    if (e.isDirectory()) addDir(p)
+    else zf.addFile(p, relative(dist, p).replace(/\\/g, '/'))
+  }
+}
+addDir(dist)
+zf.outputStream.pipe(createWriteStream(out)).on('close', () => console.log('packed:', out))
+zf.end()
