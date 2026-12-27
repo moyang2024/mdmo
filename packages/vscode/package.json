@@ -1,0 +1,16 @@
+{
+  "name": "@mdmo/vscode",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:webview": "vite build"
+  },
+  "dependencies": {
+    "@mdmo/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  }
+}

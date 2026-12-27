@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mdmo 预览</title>
+    <style>
+      body {
+        margin: 0;
+      }
+      /* .mdmo 容器底色由 core theme.css 提供；min-height 让短文档也铺满视口，
+         padding 与 chrome 端 body UA margin(8px) 观感对齐 */
+      #root {
+        min-height: 100vh;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="mdmo"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
