@@ -325,7 +325,8 @@ pre.mdmo-diagram-host:hover > .mdmo-diagram__btn,
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  background: rgb(0 0 0 / 0.55);
+  /* 不透明纯色：看图时不透出正文（用户反馈） */
+  background: #141413;
 }
 
 .mdmo-lightbox__bar {
@@ -372,11 +373,14 @@ pre.mdmo-diagram-host:hover > .mdmo-diagram__btn,
   flex: 1;
   overflow: auto;
   padding: 16px;
+  display: flex;
 }
 
 .mdmo-lightbox__inner {
   width: fit-content;
-  margin: 0 auto;
+  /* margin:auto 在 flex 里双向居中（内容小于视口）；内容大于视口时 auto 边距
+     塌陷为 0，四边都完整可达、可滚动——避开 align-items:center 的顶部裁剪陷阱 */
+  margin: auto;
 }
 
 .mdmo-lightbox__svg {
