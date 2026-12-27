@@ -1,9 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // @mdmo/core 源码级依赖：core 无 exports/types 字段，类型检查直接指到 src/index.ts（与 vite alias 同一目标，同 chrome）
+    // @mdmo/core 源码级依赖：core 无 exports/types 字段，类型检查直接指到 src/index.ts（与 vite alias 同一目标，同 chrome）。
+    // src/* 子路径给宿主只取单个 core 模块用（如 src/decode）：整包 index 会连 CSS/渲染器（mermaid 等）一并进宿主 bundle
     "paths": {
-      "@mdmo/core": ["../core/src/index.ts"]
+      "@mdmo/core": ["../core/src/index.ts"],
+      "@mdmo/core/src/*": ["../core/src/*"]
     }
   },
   "include": ["src", "webview/src", "../core/src/**/*.d.ts"]

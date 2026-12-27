@@ -10,8 +10,9 @@
  * 资产两阶段解析：webview 先以 __mdmo_asset_<n>__ 占位渲染并上报绝对 file:// URL refs，
  * 宿主逐个 asWebviewUri 换成 webview 可加载的资源 URI，按下标回包（等长即对齐）。
  */
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
+import { decodeText } from '@mdmo/core/src/decode'
 import * as vscode from 'vscode'
 import type { HostToWebview, WebviewToHost } from './protocol'
 
@@ -94,6 +95,20 @@ function themeNow(): 'light' | 'dark' {
   return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? 'light' : 'dark'
 }
 
+// 预览文本获取策略：非脏文档按原始字节经 core decodeText 解码（与 Chrome 同源），脏文档用编辑器文本。
+// 依据：VSCode 默认不做编码自动探测（files.autoGuessEncoding 默认关），GBK 等 UTF-8 strict 失败的文件
+// 在 text document 里就已经是乱码——getText() 救不回来，必须从字节重解。脏文档的字节不含未保存输入，
+// 且用户实时输入基于已载入文本，getText() 即其所见；保存后（isDirty 变 false）下次刷新自然切回字节解码，
+// 两个分支对同一份已保存内容结果一致，无跳变。
+function getDocText(doc: vscode.TextDocument): string {
+  if (doc.isDirty) return doc.getText()
+  try {
+    return decodeText(readFileSync(doc.uri.fsPath))
+  } catch {
+    return doc.getText() // 文件被删/不可读等：回退编辑器文本，预览保持可用
+  }
+}
+
 // 推一帧渲染。text 缺省时（ready/主题广播路径）现取文档全文；
 // 文件已不可读（被删等）则保持面板现渲染，不白屏。
 function postUpdate(entry: PanelEntry, text?: string): void {
@@ -108,7 +123,7 @@ function postUpdate(entry: PanelEntry, text?: string): void {
     return
   }
   void vscode.workspace.openTextDocument(entry.docUri).then(
-    (doc) => send(doc.getText()),
+    (doc) => send(getDocText(doc)),
     () => {
       /* 不可读：静默保持现渲染 */
     },
@@ -228,7 +243,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (entry.timer) clearTimeout(entry.timer)
       entry.timer = setTimeout(() => {
         entry.timer = undefined
-        postUpdate(entry, e.document.getText())
+        postUpdate(entry, getDocText(e.document))
       }, DEBOUNCE_MS)
     }),
 
