@@ -2,15 +2,25 @@
   "name": "@mdmo/vscode",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "activationEvents": [],
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./out/extension.js",
   "scripts": {
+    "build": "pnpm build:host && pnpm build:webview",
+    "build:host": "node esbuild.mjs",
     "build:webview": "vite build"
   },
   "dependencies": {
     "@mdmo/core": "workspace:*"
   },
   "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.28.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"
+  },
+  "contributes": {
+    "commands": [{ "command": "mdmo.openPreview", "title": "mdmo: 打开预览", "category": "mdmo" }],
+    "menus": { "editor/title": [{ "command": "mdmo.openPreview", "when": "resourceLangId == markdown" }] }
   }
 }
