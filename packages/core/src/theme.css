@@ -450,7 +450,10 @@
 .edgeLabel .labelBkg,
 .edgeLabel div {
   padding: 2px 7px;
-  background-color: var(--mdmo-bg, #faf9f5) !important;
+  /* 次级底色 + 细描边：深色主题下 bg(#141413) 与图表底同色零对比，改用 bg-alt(#26241F) */
+  background-color: var(--mdmo-bg-alt, #f0eee6) !important;
+  border: 1px solid var(--mdmo-border, #e3dfd3);
+  border-radius: 4px;
 }
 
 .edgeLabel span {
