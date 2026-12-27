@@ -14,5 +14,10 @@ const ALLOWED_URI_REGEXP =
 const ADD_ATTR = ['target']
 
 export function sanitizeHtml(html: string): string {
+  // 消毒是安全强制项：环境缺 DOM 实现时 DOMPurify.isSupported 为 false，
+  // 此处必须显式失败而不是静默直通原始 HTML（Task 3 派发指针）
+  if (!DOMPurify.isSupported) {
+    throw new Error('DOMPurify unavailable: HTML sanitization is mandatory, refusing to pass raw HTML through')
+  }
   return DOMPurify.sanitize(html, { FORBID_TAGS, ADD_ATTR, ALLOWED_URI_REGEXP })
 }

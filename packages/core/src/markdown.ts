@@ -2,8 +2,10 @@ import MarkdownIt from 'markdown-it'
 import taskLists from 'markdown-it-task-lists'
 import texmath from 'markdown-it-texmath'
 import katex from 'katex'
+import anchor from 'markdown-it-anchor'
 import { sanitizeHtml } from './sanitize'
 import { applyCodeHighlighting } from './highlight'
+import { slugify, type HeadingRef } from './toc'
 
 export interface RenderEnv {
   baseUrl?: string                                             // 相对路径解析基准
@@ -14,6 +16,17 @@ export interface RenderEnv {
 // 内部 md 链接判定（简报逐字）：ref 以 .md/.markdown 结尾且非 http/https 外链
 const MD_LINK_RE = /\.(?:md|markdown)$/
 const HTTP_RE = /^https?:\/\//i
+
+// new URL 对病态 ref（如 //[bad/x.md）会抛 TypeError 使整次 render 崩溃；
+// 解析失败一律回退原 ref（href/src 保持原样），渲染绝不抛（Task 9 必做修复）
+function safeUrl(ref: string, baseUrl: string | undefined): string {
+  if (!baseUrl) return ref
+  try {
+    return new URL(ref, baseUrl).href
+  } catch {
+    return ref
+  }
+}
 
 // 仅为目标情形改写属性，其余回落 markdown-it 默认渲染，不扰动其他 token 流
 function applyAssetLinkRules(md: MarkdownIt): void {
@@ -29,8 +42,7 @@ function applyAssetLinkRules(md: MarkdownIt): void {
       const baseUrl: string | undefined = env?.baseUrl
       let src = env?.resolveAssetPath?.(ref, baseUrl)
       if (src === undefined) {
-        // new URL 无 baseUrl 会抛错，必须先判 baseUrl 存在才构造绝对 URL
-        src = baseUrl ? new URL(ref, baseUrl).href : ref
+        src = safeUrl(ref, baseUrl)
       }
       token.attrs[i][1] = src
     }
@@ -51,7 +63,7 @@ function applyAssetLinkRules(md: MarkdownIt): void {
         if (token.attrIndex('rel') < 0) token.attrPush(['rel', 'noopener'])
       } else if (MD_LINK_RE.test(ref)) {
         // href = env.resolveLink?.(ref, baseUrl) ?? 绝对 URL；无 baseUrl 且无钩子时保持原 ref
-        token.attrs[i][1] = env?.resolveLink?.(ref, baseUrl) ?? (baseUrl ? new URL(ref, baseUrl).href : ref)
+        token.attrs[i][1] = env?.resolveLink?.(ref, baseUrl) ?? safeUrl(ref, baseUrl)
         if (token.attrIndex('data-mdmo-href') < 0) token.attrPush(['data-mdmo-href', ref])
       }
       // 其余（页内锚点、mailto:、其他扩展名等）不改写
@@ -61,15 +73,34 @@ function applyAssetLinkRules(md: MarkdownIt): void {
   md.renderer.rules.link_open = renderLinkOpen
 }
 
-export function createMd(): MarkdownIt {
+export function createMd(headings?: HeadingRef[]): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false })
   md.use(taskLists)
   // 数学公式：texmath dollars 定界 + KaTeX 引擎；throwOnError=false 使非法公式降级渲染而不抛错
   md.use(texmath, { engine: katex, delimiters: 'dollars', katexOptions: { throwOnError: false } })
+  // 标题锚点：slug 由 toc.ts 的 slugify 生成，同名去重计数交给 anchor（uniqueSlugStartIndex: 1
+  // → 第二个同名标题追加 `-1` 后缀）；failOnNonUnique 必须关闭——默认 true 会让重名标题抛错，
+  // 违反「渲染绝不抛」；tabIndex:false 不写 tabindex（键盘可达性由宿主决定）；
+  // callback 顺路收集 TOC 行（info.title 已剥离内联标记，只留纯文本）。
+  md.use(anchor, {
+    slugify,
+    uniqueSlugStartIndex: 1,
+    failOnNonUnique: false,
+    tabIndex: false,
+    callback: (token, info) => headings?.push({ level: Number(token.tag.slice(1)), text: info.title, id: info.slug }),
+  })
+  // anchor v10 无条件读写 state.env.markdownItAnchor，而 md.parse(src) 不传 env 时 state.env
+  // 为 undefined 会直接崩——前置核心规则兜底初始化，保证裸 parse（如位置映射钉住测试）可用
+  md.core.ruler.before('anchor', 'mdmo_anchor_env', state => {
+    if (!state.env) state.env = {}
+    if (!state.env.markdownItAnchor) state.env.markdownItAnchor = {}
+  })
   applyCodeHighlighting(md)
   applyAssetLinkRules(md)
-  // 渲染输出统一过 DOMPurify 消毒：先原 render，再 sanitize 返回
+  // 渲染输出统一过 DOMPurify 消毒：先原 render，再 sanitize 返回；renderInline 同样包裹（Task 3 派发指针）
   const rawRender = md.render.bind(md)
   md.render = (src: string, env?: any) => sanitizeHtml(rawRender(src, env))
+  const rawRenderInline = md.renderInline.bind(md)
+  md.renderInline = (src: string, env?: any) => sanitizeHtml(rawRenderInline(src, env))
   return md
 }

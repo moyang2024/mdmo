@@ -11,6 +11,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      iconv-lite:
+        specifier: 0.6.3
+        version: 0.6.3
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0
@@ -35,6 +38,9 @@ importers:
       markdown-it:
         specifier: ^14.4.0
         version: 14.4.0
+      markdown-it-anchor:
+        specifier: ^10.1.1
+        version: 10.1.1(@types/markdown-it@14.2.0)(markdown-it@14.4.0)
       markdown-it-task-lists:
         specifier: ^2.1.1
         version: 2.1.1
@@ -51,6 +57,9 @@ importers:
       type-fest:
         specifier: ^6.0.3
         version: 6.0.3
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@26.6.12)
 
 packages:
 
@@ -736,6 +745,15 @@ packages:
 
   magic-string@1.5.3:
     resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
+
+  markdown-it-anchor@10.1.1:
+    resolution: {integrity: sha512-fMikfNCUaSAOJgW+ohMyaNTXjDBW8CUYf8M0eQDxN8WT8xZDjxLfBCvJdwuOwn8Q590TkTsM/dZ+NMwwhLYE5w==}
+    peerDependencies:
+      '@types/markdown-it': '*'
+      markdown-it: '*'
+    peerDependenciesMeta:
+      '@types/markdown-it':
+        optional: true
 
   markdown-it-task-lists@2.1.1:
     resolution: {integrity: sha512-TxFAc76Jnhb2OUu+n3yz9RMu4CwGfaT788br6HhEDlvWfdeJcLUsxk1Hgw2yJio0OXsxv7pyIPmvECY7bMbluA==}
@@ -1652,6 +1670,12 @@ snapshots:
   magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  markdown-it-anchor@10.1.1(@types/markdown-it@14.2.0)(markdown-it@14.4.0):
+    dependencies:
+      markdown-it: 14.4.0
+    optionalDependencies:
+      '@types/markdown-it': 14.2.0
 
   markdown-it-task-lists@2.1.1: {}
 

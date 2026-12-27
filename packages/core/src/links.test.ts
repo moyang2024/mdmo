@@ -60,4 +60,24 @@ describe('资产与链接钩子', () => {
     const h = md.render('[x](./b.md)', base)
     expect(h).toContain('data-mdmo-href="./b.md"')
   })
+
+  // —— 病态协议相对 ref（Task 9 必做修复）：URL 解析失败回退原 ref，渲染绝不抛 ——
+
+  it('病态协议相对图片 ref 不抛错且保留原 ref', () => {
+    const h = md.render('![i](//[bad)', base)
+    expect(h).toContain('src="//%5Bbad"')
+    expect(h).not.toContain('file:///')
+  })
+
+  it('病态协议相对链接 ref 不抛错且保留原 ref', () => {
+    const h = md.render('[x](//[bad/x.md)', base)
+    expect(h).toContain('//%5Bbad/x.md')
+    expect(h).not.toContain('file:///')
+    expect(h).toContain('data-mdmo-href="//%5Bbad/x.md"')
+  })
+
+  it('resolveLink 钩子优先于病态 ref（不走 URL 构造）', () => {
+    const h = md.render('![i](//[bad)', { ...base, resolveAssetPath: () => '__mdmo_asset__' })
+    expect(h).toContain('src="__mdmo_asset__"')
+  })
 })

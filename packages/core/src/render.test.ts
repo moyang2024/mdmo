@@ -1,0 +1,185 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, it, expect, vi } from 'vitest'
+import DOMPurify from 'dompurify'
+import { renderMarkdown, applyTheme, createTocPanel, decodeText } from './index'
+import { createMd } from './markdown'
+import type { TocItem } from './toc'
+
+// 样例与测试文件相对位置：packages/core/src → 仓库根 samples/
+// 用 vitest 提供的 import.meta.dirname（真实路径）而非 URL 相对解析——
+// jsdom 环境的 global URL 与 node:url 的 fileURLToPath 不兼容
+const samplesDir = resolve((import.meta as ImportMeta & { dirname: string }).dirname, '../../../samples')
+const fullMd = readFileSync(resolve(samplesDir, 'full.md'), 'utf8')
+
+// 展平 TocItem 树（层级/编号断言辅助）
+function flatten(items: readonly TocItem[]): TocItem[] {
+  return items.flatMap(i => [i, ...flatten(i.children)])
+}
+
+describe('renderMarkdown 公共 API', () => {
+  it('空输入返回 {html:"",toc:[]} 且不抛错', () => {
+    expect(renderMarkdown('')).toEqual({ html: '', toc: [] })
+  })
+
+  it('样例全功能渲染：表格/公式/mermaid/高亮/md 链接/图片', () => {
+    const { html, toc } = renderMarkdown(fullMd)
+    expect(html).toContain('<table>')
+    expect(html).toContain('katex')
+    expect(html).toContain('class="mermaid"')
+    expect(html).toContain('hljs')
+    expect(html).toContain('data-mdmo-href="./gbk-sample.md"')
+    expect(html).toContain('src="./sample-image.png"')
+    // 全功能样例必有 4 级标题嵌套
+    expect(Math.max(...flatten(toc).map(t => t.level))).toBeGreaterThanOrEqual(4)
+  })
+
+  it('样例渲染结果快照（结构回归钉住）', () => {
+    expect(renderMarkdown(fullMd)).toMatchSnapshot()
+  })
+
+  it('样例 TOC id 与渲染 HTML 锚点一一对应，同名标题按 -1 递增', () => {
+    const { html, toc } = renderMarkdown(fullMd)
+    const ids = flatten(toc).map(t => t.id)
+    for (const id of ids) expect(html).toContain(`id="${id}"`)
+    expect(ids.filter(i => i === '示例')).toEqual(['示例'])
+    expect(ids).toContain('示例-1')
+  })
+
+  it('GBK 样例经 decodeText 解码后可渲染', () => {
+    const bytes = new Uint8Array(readFileSync(resolve(samplesDir, 'gbk-sample.md')))
+    const text = decodeText(bytes)
+    expect(text).toContain('GBK')
+    expect(renderMarkdown(text).html).toContain('<h1')
+  })
+
+  it('位置映射保留：heading_open token 携带源码行号', () => {
+    // 简报将 heading_open 的 map 记作 [[0,1]]；markdown-it 14 的 Token.map 实际为
+    // [startLine, endLine] 扁平对（'heading_open' 行 0 → [0,1]），语义等价，按真实 API 钉住
+    // env 传 undefined：保持「裸 parse 不带 env」路径（anchor 需 env 兜底初始化，见 markdown.ts）
+    const tokens = createMd().parse('# h\n', undefined)
+    const open = tokens.find(t => t.type === 'heading_open')
+    expect(open?.map).toEqual([0, 1])
+    // 多行文档行号继续正确（管线未丢弃行号信息）；'## b' 位于第 5 行（0 起）→ [4,5]
+    const tokens2 = createMd().parse('# a\n\n正文\n\n## b\n', undefined)
+    const open2 = tokens2.find(t => t.type === 'heading_open' && t.tag === 'h2')
+    expect(open2?.map).toEqual([4, 5])
+  })
+
+  it('性能：~500KB 文档渲染 < 1000ms', () => {
+    // 段落型重复单元（贴近真实笔记密度，少量行内元素），循环撑到 ~500KB
+    const section =
+      '## 性能段落\n\n这是一段较长的普通中文文本，用来撑起文档体积。包含 *强调*、`行内代码` 与 [链接](./x.md) 等少量行内元素，' +
+      '其余为纯文字，尽量贴近真实笔记文档的排版密度，渲染管线覆盖段落切分、行内解析与消毒全流程。\n\n'
+    const big = '# 性能测试\n\n' + section.repeat(Math.ceil((500 * 1024) / section.length))
+    expect(big.length).toBeGreaterThanOrEqual(500 * 1024)
+    const t0 = performance.now()
+    const { html } = renderMarkdown(big)
+    const ms = performance.now() - t0
+    expect(html.length).toBeGreaterThan(500 * 1024)
+    // 实测 ~450-500ms（含 DOMPurify 消毒）；阈值按简报钉住，余量留给 CI 慢机
+    expect(ms).toBeLessThan(1000)
+  })
+})
+
+describe('renderInline 消毒包裹', () => {
+  it('renderInline 输出同样过 DOMPurify（与 render 一致）', () => {
+    const html = createMd().renderInline('<script>1</script>**b**')
+    expect(html).not.toContain('script')
+    expect(html).toContain('<strong>')
+  })
+})
+
+describe('DOMPurify isSupported 守卫', () => {
+  it('isSupported=false 显式抛错，拒绝静默降级', () => {
+    // isSupported 是布尔数据属性（非函数，无法 vi.spyOn），直接改写后恢复
+    const original = DOMPurify.isSupported
+    Object.defineProperty(DOMPurify, 'isSupported', { value: false, configurable: true })
+    try {
+      expect(() => createMd().render('正文')).toThrow(/DOMPurify/)
+    } finally {
+      Object.defineProperty(DOMPurify, 'isSupported', { value: original, writable: true, configurable: true })
+    }
+  })
+})
+
+describe('shell：applyTheme', () => {
+  it('light/dark 直接设 data-theme', () => {
+    applyTheme(document, 'light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    applyTheme(document, 'dark')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it('auto 经 matchMedia 解析为系统偏好（jsdom 为浅色）', () => {
+    applyTheme(document, 'auto')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('auto 挂 matchMedia 监听，系统切换时跟随', () => {
+    const listeners: Array<() => void> = []
+    const mq = {
+      matches: true,
+      addEventListener: (_: string, cb: () => void) => listeners.push(cb),
+      removeEventListener: (_: string, cb: () => void) => {
+        const i = listeners.indexOf(cb)
+        if (i >= 0) listeners.splice(i, 1)
+      },
+    }
+    const spy = vi.spyOn(window, 'matchMedia').mockReturnValue(mq as unknown as MediaQueryList)
+    try {
+      applyTheme(document, 'auto')
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+      mq.matches = false
+      listeners.forEach(l => l())
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+      // 切到显式主题后解除监听：再触发 change 事件不再改写
+      applyTheme(document, 'dark')
+      listeners.forEach(l => l())
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
+
+describe('shell：createTocPanel', () => {
+  const toc: TocItem[] = [
+    {
+      level: 1, text: '甲', id: '甲', children: [
+        { level: 2, text: '乙', id: '乙', children: [] },
+      ],
+    },
+  ]
+
+  it('返回 <nav class="mdmo-toc"> 折叠面板（按钮 + 锚点列表）', () => {
+    const panel = createTocPanel(toc)
+    expect(panel.tagName).toBe('NAV')
+    expect(panel.className).toBe('mdmo-toc')
+    const button = panel.querySelector('button')
+    expect(button).toBeTruthy()
+    const links = [...panel.querySelectorAll('a')]
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['#甲', '#乙'])
+    expect(links.map(a => a.textContent)).toEqual(['甲', '乙'])
+    // 层级由嵌套列表表达
+    expect(panel.querySelectorAll('ul ul')).toHaveLength(1)
+  })
+
+  it('点击按钮切换折叠状态', () => {
+    const panel = createTocPanel(toc)
+    const button = panel.querySelector('button') as HTMLButtonElement
+    expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    button.click()
+    expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    button.click()
+    expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+  })
+
+  it('空 TOC 仍返回合法面板', () => {
+    const panel = createTocPanel([])
+    expect(panel.tagName).toBe('NAV')
+    expect(panel.querySelectorAll('a')).toHaveLength(0)
+  })
+})

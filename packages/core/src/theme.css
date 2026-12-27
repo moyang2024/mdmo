@@ -1,0 +1,358 @@
+/*
+ * mdmo 页面级 Markdown 排版主题（Claude 官网色系：暖米底 / 暖炭黑文字 / 赤陶橙强调）。
+ *
+ * 变量双通道：
+ *   1. 显式通道  data-theme="light" | "dark"（宿主经 applyTheme 写入）
+ *   2. 自动通道  prefers-color-scheme 媒体查询（data-theme 为 "auto" 或未设置时生效）
+ * 媒体查询分支带 :not([data-theme='light']) 保护，显式 light 在系统深色下不被翻转。
+ *
+ * 排版规则统一收拢在 .mdmo 作用域下（宿主把渲染结果挂进带该 class 的容器），
+ * 避免污染宿主页面；变量挂 :root，宿主自有 UI 可复用同一套色板。
+ */
+
+:root {
+  --mdmo-bg: #FAF9F5;          /* 页面底：暖米色 */
+  --mdmo-bg-alt: #F0EEE6;      /* 次级底：引用/表头/行内代码 */
+  --mdmo-fg: #141413;          /* 正文：暖炭黑 */
+  --mdmo-fg-muted: #6B6658;    /* 次要文字：暖灰 */
+  --mdmo-accent: #D97757;      /* 强调：赤陶橙 */
+  --mdmo-accent-deep: #B85C3E; /* 强调 hover/按压 */
+  --mdmo-border: #E3DFD3;      /* 分隔线/表格边 */
+  --mdmo-code-bg: #1F1D1A;     /* 代码块深底（明暗两主题均深底，终端质感） */
+  --mdmo-code-fg: #F0EEE6;     /* 代码块浅字 */
+  --mdmo-selection: rgba(217, 119, 87, 0.28);
+
+  --mdmo-font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  /* 等宽字体点缀：行内代码 / kbd / 代码块共用，终端质感 */
+  --mdmo-font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'JetBrains Mono', 'Courier New', monospace;
+  --mdmo-radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --mdmo-bg: #141413;
+    --mdmo-bg-alt: #26241F;
+    --mdmo-fg: #F0EEE6;
+    --mdmo-fg-muted: #A8A29E;
+    --mdmo-accent: #D97757;
+    --mdmo-accent-deep: #E88B6A;
+    --mdmo-border: #3B382F;
+    --mdmo-code-bg: #1F1D1A;
+    --mdmo-code-fg: #F0EEE6;
+    --mdmo-selection: rgba(217, 119, 87, 0.4);
+  }
+}
+
+[data-theme='dark'] {
+  --mdmo-bg: #141413;
+  --mdmo-bg-alt: #26241F;
+  --mdmo-fg: #F0EEE6;
+  --mdmo-fg-muted: #A8A29E;
+  --mdmo-accent: #D97757;
+  --mdmo-accent-deep: #E88B6A;
+  --mdmo-border: #3B382F;
+  --mdmo-code-bg: #1F1D1A;
+  --mdmo-code-fg: #F0EEE6;
+  --mdmo-selection: rgba(217, 119, 87, 0.4);
+}
+
+/* —— 容器基面 —— */
+
+.mdmo {
+  background: var(--mdmo-bg);
+  color: var(--mdmo-fg);
+  font-family: var(--mdmo-font-sans);
+  font-size: 16px;
+  line-height: 1.75;
+  word-wrap: break-word;
+}
+
+.mdmo ::selection {
+  background: var(--mdmo-selection);
+}
+
+/* —— 标题 —— */
+
+.mdmo h1,
+.mdmo h2,
+.mdmo h3,
+.mdmo h4,
+.mdmo h5,
+.mdmo h6 {
+  margin: 1.6em 0 0.6em;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--mdmo-fg);
+}
+
+.mdmo h1:first-child,
+.mdmo h2:first-child {
+  margin-top: 0.4em;
+}
+
+.mdmo h1 {
+  font-size: 1.9em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--mdmo-border);
+}
+
+.mdmo h2 {
+  font-size: 1.45em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--mdmo-border);
+}
+
+.mdmo h3 {
+  font-size: 1.2em;
+}
+
+.mdmo h4 {
+  font-size: 1.05em;
+}
+
+.mdmo h5,
+.mdmo h6 {
+  font-size: 0.95em;
+  color: var(--mdmo-fg-muted);
+}
+
+/* —— 段落与列表 —— */
+
+.mdmo p {
+  margin: 0.8em 0;
+}
+
+.mdmo ul,
+.mdmo ol {
+  margin: 0.8em 0;
+  padding-left: 1.6em;
+}
+
+.mdmo li {
+  margin: 0.25em 0;
+}
+
+.mdmo li > ul,
+.mdmo li > ol {
+  margin: 0.25em 0;
+}
+
+/* 任务列表（markdown-it-task-lists）：复选框随主题着色，对齐文本 */
+.mdmo li.task-list-item,
+.mdmo .task-list-item {
+  list-style: none;
+}
+
+.mdmo input[type='checkbox'] {
+  accent-color: var(--mdmo-accent);
+  margin-right: 0.45em;
+}
+
+/* —— 链接 —— */
+
+.mdmo a {
+  color: var(--mdmo-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.mdmo a:hover {
+  color: var(--mdmo-accent-deep);
+}
+
+/* —— 引用 —— */
+
+.mdmo blockquote {
+  margin: 1em 0;
+  padding: 0.4em 1em;
+  border-left: 3px solid var(--mdmo-accent);
+  background: var(--mdmo-bg-alt);
+  border-radius: 0 var(--mdmo-radius) var(--mdmo-radius) 0;
+}
+
+.mdmo blockquote > :first-child {
+  margin-top: 0.2em;
+}
+
+.mdmo blockquote > :last-child {
+  margin-bottom: 0.2em;
+}
+
+/* —— 表格 —— */
+
+.mdmo table {
+  margin: 1em 0;
+  border-collapse: collapse;
+  max-width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+
+.mdmo th,
+.mdmo td {
+  border: 1px solid var(--mdmo-border);
+  padding: 0.4em 0.9em;
+  text-align: left;
+}
+
+.mdmo th {
+  background: var(--mdmo-bg-alt);
+  font-weight: 600;
+}
+
+.mdmo tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--mdmo-bg-alt) 45%, transparent);
+}
+
+/* —— 分隔线 —— */
+
+.mdmo hr {
+  margin: 2em 0;
+  border: none;
+  border-top: 1px solid var(--mdmo-border);
+}
+
+/* —— 媒体 —— */
+
+.mdmo img {
+  max-width: 100%;
+  border-radius: var(--mdmo-radius);
+}
+
+.mdmo video,
+.mdmo audio {
+  max-width: 100%;
+}
+
+/* —— 行内代码（等宽点缀）—— */
+
+.mdmo :not(pre) > code {
+  font-family: var(--mdmo-font-mono);
+  font-size: 0.875em;
+  background: var(--mdmo-bg-alt);
+  border: 1px solid var(--mdmo-border);
+  border-radius: 5px;
+  padding: 0.1em 0.4em;
+}
+
+/* —— 删除线：s 与 del 共用同一规则（裁定：原生 <s>，样式双选择器兜底）—— */
+
+.mdmo s,
+.mdmo del {
+  text-decoration: line-through;
+  text-decoration-color: var(--mdmo-fg-muted);
+  color: var(--mdmo-fg-muted);
+}
+
+/* —— kbd：终端质感按键帽 —— */
+
+.mdmo kbd {
+  font-family: var(--mdmo-font-mono);
+  font-size: 0.8em;
+  color: var(--mdmo-fg);
+  background: var(--mdmo-bg-alt);
+  border: 1px solid var(--mdmo-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0.1em 0.5em;
+  white-space: nowrap;
+}
+
+/* —— 折叠块 —— */
+
+.mdmo details {
+  margin: 1em 0;
+  padding: 0.6em 1em;
+  border: 1px solid var(--mdmo-border);
+  border-radius: var(--mdmo-radius);
+}
+
+.mdmo summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mdmo-accent);
+}
+
+/* —— mermaid 占位与成图 —— */
+
+.mdmo pre.mermaid {
+  display: flex;
+  justify-content: center;
+  background: transparent;
+  padding: 0.5em 0;
+  overflow-x: auto;
+}
+
+.mdmo pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* —— KaTeX：块级公式横向溢出可滚动 —— */
+
+.mdmo .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2em 0;
+}
+
+/* —— TOC 折叠面板（createTocPanel 生成的 DOM）—— */
+
+.mdmo-toc {
+  background: var(--mdmo-bg-alt);
+  color: var(--mdmo-fg);
+  border: 1px solid var(--mdmo-border);
+  border-radius: var(--mdmo-radius);
+  font-family: var(--mdmo-font-sans);
+  font-size: 14px;
+  padding: 0.5em;
+}
+
+.mdmo-toc__toggle {
+  font: inherit;
+  color: var(--mdmo-fg);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.2em 0.4em;
+}
+
+.mdmo-toc__toggle::before {
+  content: '▾';
+  color: var(--mdmo-accent);
+  margin-right: 0.4em;
+}
+
+.mdmo-toc--collapsed .mdmo-toc__toggle::before {
+  content: '▸';
+}
+
+.mdmo-toc__list {
+  margin: 0.3em 0 0;
+  padding-left: 1em;
+  list-style: none;
+}
+
+.mdmo-toc--collapsed .mdmo-toc__list {
+  display: none;
+}
+
+.mdmo-toc__item {
+  margin: 0.15em 0;
+}
+
+.mdmo-toc__item a {
+  color: var(--mdmo-fg);
+  text-decoration: none;
+}
+
+.mdmo-toc__item a:hover {
+  color: var(--mdmo-accent);
+  text-decoration: underline;
+}
+
+/* 层级缩进由嵌套列表天然表达，仅对 2 级以下补充字号递减 */
+.mdmo-toc__item--h1 > a {
+  font-weight: 600;
+}

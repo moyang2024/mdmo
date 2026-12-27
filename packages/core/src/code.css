@@ -1,0 +1,159 @@
+/*
+ * 代码块样式：容器（pre.mdmo-code > code.hljs）+ highlight.js token 配色。
+ *
+ * 代码块在明暗两主题下都用深底浅字（终端质感，色值与 theme.css 的
+ * --mdmo-code-bg/--mdmo-code-fg 同源）；token 配色取 Claude 色系的暖调衍生：
+ * 赤陶橙（关键字）、鼠尾草绿（字符串）、沙金（数字）、灰蓝（函数/类型）、暖灰（注释）。
+ * token 不随主题切换（底色恒深），故用固定色值而非 CSS 变量。
+ */
+
+pre.mdmo-code {
+  margin: 1em 0;
+  padding: 0.9em 1.1em;
+  background: var(--mdmo-code-bg, #1F1D1A);
+  color: var(--mdmo-code-fg, #F0EEE6);
+  border: 1px solid rgba(240, 238, 230, 0.08);
+  border-radius: 8px;
+  overflow-x: auto;
+  line-height: 1.6;
+  font-size: 0.875em;
+}
+
+pre.mdmo-code > code.hljs,
+code.hljs {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: #F0EEE6;
+  font-family: var(--mdmo-font-mono, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  white-space: pre;
+}
+
+/* —— 关键字/控制流：赤陶橙（呼应主题强调色）—— */
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-doctag {
+  color: #E08B6D;
+}
+
+/* —— 字符串/正则：鼠尾草绿 —— */
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-char.escape_ {
+  color: #9CB896;
+}
+
+/* —— 注释/引用：暖灰，弱化 —— */
+
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+  color: #8A8577;
+  font-style: italic;
+}
+
+/* —— 数字/常量/符号：沙金 —— */
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-variable.constant_,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-meta .hljs-keyword {
+  color: #C9A86A;
+}
+
+/* —— 函数名/类名/类型：灰蓝 —— */
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-title.class_,
+.hljs-built_in,
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-name {
+  color: #8FB7C4;
+}
+
+/* —— 属性/变量/参数：浅沙 —— */
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-variable.language_,
+.hljs-params,
+.hljs-property {
+  color: #E5C396;
+}
+
+/* —— 标记语言：标签暖灰、属性名赤陶橙 —— */
+
+.hljs-tag {
+  color: #A8A29E;
+}
+
+.hljs-tag .hljs-name {
+  color: #E08B6D;
+}
+
+.hljs-tag .hljs-attr {
+  color: #C9A86A;
+}
+
+/* —— 元信息/其它 —— */
+
+.hljs-meta,
+.hljs-meta .hljs-string {
+  color: #B39DB6;
+}
+
+.hljs-operator,
+.hljs-punctuation,
+.hljs-subst {
+  color: #F0EEE6;
+}
+
+.hljs-selector-id,
+.hljs-selector-class {
+  color: #8FB7C4;
+}
+
+.hljs-code {
+  color: #E5C396;
+}
+
+.hljs-formula {
+  color: #E5C396;
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+.hljs-link {
+  text-decoration: underline;
+}
+
+/* diff 语义色（深底上加淡底提示块） */
+
+.hljs-addition {
+  background: rgba(156, 184, 150, 0.16);
+}
+
+.hljs-deletion {
+  background: rgba(224, 139, 109, 0.14);
+  font-style: italic;
+}
