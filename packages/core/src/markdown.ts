@@ -71,6 +71,30 @@ function applyAssetLinkRules(md: MarkdownIt): void {
     return self.renderToken(tokens, idx, options)
   }
   md.renderer.rules.link_open = renderLinkOpen
+
+  // 裸 HTML <img>：与 markdown 图片规则同一资产解析契约（终审跟进 #3）——
+  // 只改写 src 属性值，标签与其余属性原样保留；非 img 的原始 HTML 原样输出。
+  // 注意 <img> 独占一行会落为 html_block，两条规则都要接管。
+  const IMG_SRC_RE = /<img\b[^>]*?\bsrc=(?:"([^"]*)"|'([^']*)')/gi
+  const rewriteRawImgSrcs = (content: string, env?: RenderEnv): string => {
+    if (!/<img\b/i.test(content)) return content
+    const baseUrl: string | undefined = env?.baseUrl
+    return content.replace(IMG_SRC_RE, (match, dq?: string, sq?: string) => {
+      const ref = dq !== undefined ? dq : (sq !== undefined ? sq : '')
+      const quote = dq !== undefined ? '"' : "'"
+      const resolved = env?.resolveAssetPath?.(ref, baseUrl) ?? safeUrl(ref, baseUrl)
+      // 匹配串尾部恰为 引号+ref+引号（ref 不含其自身引号），保留前缀只换尾部
+      return match.slice(0, match.length - ref.length - 2) + quote + md.utils.escapeHtml(resolved) + quote
+    })
+  }
+  md.renderer.rules.html_inline = (tokens, idx, _options, env) => {
+    tokens[idx].content = rewriteRawImgSrcs(tokens[idx].content, env)
+    return tokens[idx].content
+  }
+  md.renderer.rules.html_block = (tokens, idx, _options, env) => {
+    tokens[idx].content = rewriteRawImgSrcs(tokens[idx].content, env)
+    return tokens[idx].content
+  }
 }
 
 export function createMd(headings?: HeadingRef[]): MarkdownIt {

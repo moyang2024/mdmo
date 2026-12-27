@@ -80,4 +80,21 @@ describe('资产与链接钩子', () => {
     const h = md.render('![i](//[bad)', { ...base, resolveAssetPath: () => '__mdmo_asset__' })
     expect(h).toContain('src="__mdmo_asset__"')
   })
+
+  // —— 裸 HTML img：与 markdown 图片规则同一资产解析契约（终审跟进 #3）——
+
+  it('裸 HTML img src 走 resolveAssetPath 钩子', () => {
+    const h = md.render('<img src="./pic.png">', { ...base, resolveAssetPath: (r: string) => `__mdmo_asset_${r}__` })
+    expect(h).toContain('src="__mdmo_asset_./pic.png__"')
+  })
+  it('裸 HTML img 无钩子时按 baseUrl 绝对化', () => {
+    expect(md.render('<img src="./pic.png">', base)).toContain('src="file:///d/note/pic.png"')
+  })
+  it('裸 HTML img 无 baseUrl 保持原 ref', () => {
+    expect(md.render('<img src="./pic.png">')).toContain('src="./pic.png"')
+  })
+  it('裸 HTML img 远程 src 同样过钩子（与 markdown 图片契约一致）', () => {
+    const h = md.render('<img src="https://a.com/x.png">', { ...base, resolveAssetPath: (r: string) => `P(${r})` })
+    expect(h).toContain('src="P(https://a.com/x.png)"')
+  })
 })
