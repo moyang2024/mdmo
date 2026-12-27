@@ -21,7 +21,7 @@
 
 ```bash
 pnpm --filter mdmo exec vsce login moyang     # 粘贴上面生成的 PAT
-pnpm --filter mdmo package                    # 出 releases/mdmo-vscode-v1.0.0-beta-pre.vsix
+pnpm --filter mdmo package                    # 出 releases/mdmo-vscode-v1.0.1-pre.vsix
 pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条完成
 ```
 
@@ -29,7 +29,7 @@ pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条
 
 ### 转正（beta 结束后）
 
-- `packages/vscode/package.json`：版本改 `1.0.0`（去掉 `-beta`）
+- `packages/vscode/package.json`：出包链路去掉 `--pre-release` 参数（版本可递增 1.0.2）
 - `scripts/pack-vscode.mjs` 调用处去掉 `--pre-release` 参数
 - `pnpm --filter mdmo package && pnpm --filter mdmo exec vsce publish`
 
@@ -47,11 +47,11 @@ pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条
 
 | 步骤 | 内容 | 来源 |
 |---|---|---|
-| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.0.zip` |
+| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.1.zip` |
 | 2. Store listing | 描述 | `store/chrome-description.md`（短描述+详细描述逐栏粘贴） |
 | | 图标 | `branding/store/icon-1024.png` |
-| | 截图 | `store/screenshots/`（1280×800，已生成） |
-| | 小宣传图 440×280 | ⚠️ 待制作（可用 icon-1024 + 文字排版） |
+| | 截图 | `store/screenshots/`（1280×800，已生成：明/暗 × Chrome/VSCode 四张） |
+| | 小宣传图 440×280 | `branding/store/promo-440x280.png`（SVG 母版同目录） |
 | 3. Privacy tab | 隐私政策 URL | 上面第 2 步的 GitHub 链接 |
 | | Single purpose | `本地 Markdown 文件的阅读渲染`（见 review-notes） |
 | | 权限说明 | file access 与 storage 的用途逐条照抄 `store/review-notes.md` |
@@ -61,7 +61,7 @@ pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条
 
 ### 转正（beta 结束后）
 
-- `packages/chrome/public/manifest.json`：版本号 `1.0.0-beta` 不合法（只允许数字+点）——已是 `1.0.0`，直接递增 `1.0.1` 即可
+- `packages/chrome/public/manifest.json`：版本号 `1.0.0-beta` 不合法（只允许数字+点）——已是 `1.0.1`，直接递增 `1.0.2` 即可
 - `pnpm release` → 新 zip → 控制台「提交新版本」
 
 ---
