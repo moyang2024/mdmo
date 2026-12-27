@@ -1,0 +1,2 @@
+{ "manifest_version": 3, "name": "mdmo-spike", "version": "0.0.1",
+  "content_scripts": [{ "matches": ["file:///*/*.md", "file:///*/*.markdown"], "js": ["content.js"] }] }
