@@ -54,7 +54,7 @@ git tag v<版本> && git push origin v<版本>
 
 | 步骤 | 内容 | 来源 |
 |---|---|---|
-| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.2.zip` |
+| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.3.zip` |
 | 2. Store listing | 描述 | `store/chrome-description.md`（短描述+详细描述逐栏粘贴） |
 | | 图标 | `branding/store/icon-1024.png` |
 | | 截图 | `store/screenshots/`（1280×800，已生成：明/暗 × Chrome/VSCode 四张） |
@@ -77,7 +77,7 @@ git tag v<版本> && git push origin v<版本>
 
 | 项 | VSCode | Chrome |
 |---|---|---|
-| 版本 | 1.0.2 | 1.0.2 |
+| 版本 | 1.0.3 | 1.0.3 |
 | 通道 | 正式 | 正式 |
-| 产物 | `releases/mdmo-vscode-v1.0.2.vsix` | `releases/mdmo-chrome-v1.0.2.zip` |
+| 产物 | `releases/mdmo-vscode-v1.0.3.vsix` | `releases/mdmo-chrome-v1.0.3.zip` |
 | 线上 | [moyang.mdmo](https://marketplace.visualstudio.com/items?itemName=moyang.mdmo)（1.0.1 为预览通道残留） | 未上架（待 CWS 审核） |
