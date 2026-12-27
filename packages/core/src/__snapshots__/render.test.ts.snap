@@ -176,6 +176,7 @@ LIMIT <span class="hljs-number">10</span>;
 <h3 id="文档间链接">文档间链接</h3>
 <p>相对 md 链接由 <code>env.resolveLink</code> 钩子解析并附 <code>data-mdmo-href</code>：</p>
 <p><a href="./gbk-sample.md" data-mdmo-href="./gbk-sample.md">跳转到 GBK 样例</a></p>
+<p><a href="./stress.md" data-mdmo-href="./stress.md">跳转到压力测试样例</a>（超长行代码、百行代码块、复杂流程图、多参与者时序图、宽表格）</p>
 <h2 id="任务列表">任务列表</h2>
 <ul class="contains-task-list">
 <li class="task-list-item"><input class="task-list-item-checkbox" checked="" disabled="" type="checkbox"> markdown-it 管线搭建</li>

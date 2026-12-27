@@ -225,12 +225,14 @@
 }
 
 /* —— 行内代码（等宽点缀）—— */
+/* 深色芯片：底/字与代码块同源（--mdmo-code-bg/fg），明暗主题下对比度一致拉满 */
 
 .mdmo :not(pre) > code {
   font-family: var(--mdmo-font-mono);
   font-size: 0.875em;
-  background: var(--mdmo-bg-alt);
-  border: 1px solid var(--mdmo-border);
+  background: var(--mdmo-code-bg);
+  color: var(--mdmo-code-fg);
+  border: 1px solid rgb(240 238 230 / 0.14);
   border-radius: 5px;
   padding: 0.1em 0.4em;
 }
