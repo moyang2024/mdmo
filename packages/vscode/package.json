@@ -16,7 +16,7 @@
     "build": "pnpm build:host && pnpm build:webview",
     "build:host": "node esbuild.mjs",
     "build:webview": "vite build",
-    "package": "pnpm build && vsce package --allow-missing-repository --no-dependencies"
+    "package": "node ../../scripts/pack-vscode.mjs"
   },
   "dependencies": {
     "@mdmo/core": "workspace:*"

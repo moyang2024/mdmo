@@ -3,7 +3,9 @@
   "packageManager": "pnpm@9.0.0",
   "scripts": {
     "test": "pnpm -r --parallel test",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "release": "pnpm build && node scripts/pack-chrome.mjs && node scripts/pack-vscode.mjs && node scripts/list-releases.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
