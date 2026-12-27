@@ -57,6 +57,11 @@ export default defineConfig({
           chunk.facadeModuleId?.endsWith('src/background.ts') ? 'background.js' : '[name]-[hash].js',
         chunkFileNames: '[name]-[hash].js',
         assetFileNames: '[name]-[hash][extname]',
+        // 产物纯 ASCII（本配置的 background.js 错误文案含中文）：Chromium 对含非 ASCII
+        // 字符的压缩产物会在扩展加载时误报「文件不是 UTF-8 编码」（chromium issue
+        // 395595611，合法 UTF-8 也报）。oxc codegen asciiOnly 把字符串/模板/正则字面量
+        // 与标识符里的非 ASCII 转义为 \uXXXX，语义不变（tagged template raw 文本除外）。
+        minify: { compress: true, mangle: true, codegen: { asciiOnly: true } },
       },
     },
   },
