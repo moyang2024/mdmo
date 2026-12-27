@@ -6,3 +6,4 @@ packages/vscode/media/
 .superpowers/
 releases/
 *.vsix
+.claude/worktrees/
