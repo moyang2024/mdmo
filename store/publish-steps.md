@@ -70,7 +70,7 @@ pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条
 
 | 项 | VSCode | Chrome |
 |---|---|---|
-| 版本 | 1.0.0-beta | 1.0.0 |
+| 版本 | 1.0.1 | 1.0.1 |
 | 通道 | Pre-Release | 正式 |
-| 产物 | `releases/mdmo-vscode-v1.0.0-beta-pre.vsix` | `releases/mdmo-chrome-v1.0.0.zip` |
+| 产物 | `releases/mdmo-vscode-v1.0.1-pre.vsix` | `releases/mdmo-chrome-v1.0.1.zip` |
 | 标识符 | moyang.mdmo | 墨阳 · Markdown |

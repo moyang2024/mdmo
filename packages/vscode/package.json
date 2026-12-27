@@ -2,15 +2,26 @@
   "name": "mdmo",
   "displayName": "墨阳 · Markdown",
   "description": "优雅预览 Markdown，快捷演示",
-  "version": "1.0.0-beta",
+  "version": "1.0.1",
   "publisher": "moyang",
   "license": "MIT",
   "icon": "icon.png",
-  "categories": ["Other", "Visualization"],
-  "keywords": ["markdown", "preview", "mermaid", "katex", "md"],
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "mermaid",
+    "katex",
+    "md"
+  ],
   "private": true,
   "activationEvents": [],
-  "engines": { "vscode": "^1.85.0" },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
   "main": "./out/extension.js",
   "scripts": {
     "build": "pnpm build:host && pnpm build:webview",
@@ -29,18 +40,40 @@
     "vite": "^8.4.6"
   },
   "contributes": {
-    "commands": [{ "command": "mdmo.openPreview", "title": "mdmo: 打开预览", "category": "mdmo" }],
+    "commands": [
+      {
+        "command": "mdmo.openPreview",
+        "title": "mdmo: 打开预览",
+        "category": "mdmo"
+      }
+    ],
     "customEditors": [
       {
         "viewType": "mdmo.preview",
         "displayName": "墨阳 Markdown 预览",
-        "selector": [{ "filenamePattern": "*.md" }, { "filenamePattern": "*.markdown" }],
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
         "priority": "default"
       }
     ],
     "menus": {
       "editor/title": [
-        { "command": "vscode.openWith", "args": [{ "viewId": "mdmo.preview" }], "when": "resourceLangId == markdown", "group": "navigation" }
+        {
+          "command": "vscode.openWith",
+          "args": [
+            {
+              "viewId": "mdmo.preview"
+            }
+          ],
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
       ]
     },
     "configuration": {
@@ -48,8 +81,16 @@
       "properties": {
         "mdmo.theme": {
           "type": "string",
-          "enum": ["auto", "light", "dark"],
-          "enumDescriptions": ["跟随 VSCode 主题", "强制浅色", "强制深色"],
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "enumDescriptions": [
+            "跟随 VSCode 主题",
+            "强制浅色",
+            "强制深色"
+          ],
           "default": "auto",
           "description": "预览主题：跟随 VSCode 主题 / 强制浅色 / 强制深色"
         }
