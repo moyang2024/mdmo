@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.3.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"

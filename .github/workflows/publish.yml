@@ -1,0 +1,42 @@
+# VSCode Marketplace 发布：Trusted Publishing（OIDC 联合身份），无需 PAT
+#
+# 前置一次性配置（Marketplace 发布者管理页 https://marketplace.visualstudio.com/manage）：
+#   发布者 moyang → Trusted Publishing → Create：
+#     Repository owner: moyang2024    Repository: mdmo
+#     Workflow: publish.yml           Environment: 留空
+#
+# 用法：Actions → publish-vscode → Run workflow，按需勾选是否 Pre-Release
+name: publish-vscode
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: '发布为 Pre-Release 通道（转正后取消勾选）'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # 必需：GitHub OIDC 令牌换取 Marketplace 短时凭证（15 分钟有效）
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter mdmo build
+      - name: Publish (pre-release)
+        if: ${{ inputs.prerelease }}
+        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies --pre-release
+      - name: Publish (stable)
+        if: ${{ !inputs.prerelease }}
+        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies

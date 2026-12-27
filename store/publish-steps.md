@@ -5,33 +5,35 @@
 
 ---
 
-## 一、VSCode Marketplace（命令行，需你提供 PAT）
+## 一、VSCode Marketplace（Trusted Publishing 联合身份，无需 PAT）
 
-### 准备（一次性，约 5 分钟）
+> 2026-12 起 Azure DevOps 全局 PAT 已停用，官方推荐改用 Trusted Publishing（OIDC）。
+> 本仓库已配好 `.github/workflows/publish.yml`（vsce ≥ 4.0 + Node 22）。
 
-1. 访问 https://dev.azure.com/ 用 GitHub 账号（moyang2024）登录
-2. 创建组织（任意名，如 `moyang`）
-3. 右上角头像 → Personal access tokens → New Token：
-   - Organization：All accessible organizations
-   - Scopes：勾选 **Custom defined → Marketplace → Manage**
-4. 生成的 PAT 复制保存（只显示一次）
-5. 创建发布者：https://marketplace.visualstudio.com/manage → Create publisher → **ID 必须是 `moyang`**（与包内标识一致）
+### 准备（一次性，约 5 分钟，全部在网页完成）
 
-### 发布（在仓库目录的终端执行）
+1. 访问 https://marketplace.visualstudio.com/manage 用 GitHub 账号（moyang2024）登录
+2. Create publisher → **ID 必须是 `moyang`**（与包内标识一致）
+3. 在发布者页左侧选 **Trusted Publishing** → 展开 **Create**，填：
+   - Policy name：`Release workflow`（任意）
+   - Repository owner：`moyang2024`
+   - Repository：`mdmo`
+   - Workflow：`publish.yml`
+   - Environment：留空
+   - 点 Create 即可，**不需要任何令牌**
 
-```bash
-pnpm --filter mdmo exec vsce login moyang     # 粘贴上面生成的 PAT
-pnpm --filter mdmo package                    # 出 releases/mdmo-vscode-v1.0.1-pre.vsix
-pnpm --filter mdmo exec vsce publish          # 或 vsce publish -p <PAT> 一条完成
-```
+### 发布（二选一）
 
-发布后 Marketplace 会显示为 **Pre-Release** 通道（包带 `--pre-release` 标记）。
+**自动（推荐）**：仓库推到 GitHub 后，Actions → publish-vscode → Run workflow
+（默认勾选 Pre-Release；跑完在 Marketplace 显示为预览通道）
+
+**手动备选**：Marketplace 管理页 → 发布者 moyang → 直接上传
+`releases/mdmo-vscode-v<版本>-pre.vsix`（网页登录即可，无需令牌；适合首次发布或 workflow 报错时兜底）
 
 ### 转正（beta 结束后）
 
-- `packages/vscode/package.json`：出包链路去掉 `--pre-release` 参数（版本可递增 1.0.2）
-- `scripts/pack-vscode.mjs` 调用处去掉 `--pre-release` 参数
-- `pnpm --filter mdmo package && pnpm --filter mdmo exec vsce publish`
+- Run workflow 时**取消勾选 Pre-Release** 即可
+- 仓库侧同步：`scripts/pack-vscode.mjs` 调用处与 `package.json` 的 `package` 脚本去掉 `--pre-release` 参数（版本递增，如 1.0.2）
 
 ---
 
