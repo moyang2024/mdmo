@@ -24,7 +24,9 @@ interface FetchFileRequest {
 }
 type FetchFileResponse = { ok: true; bytes: ArrayBuffer } | { ok: false; error: string }
 
-const MD_PATH_RE = /\.(?:md|markdown)$/
+// 大小写不敏感（终审跟进 #1）：Windows 上 README.MD 常见，match pattern 只能枚举大小写，
+// 这里对已注入页面再做一次 /i 兜底（覆盖 .Md/.mD 等混合大小写）
+const MD_PATH_RE = /\.(?:md|markdown)$/i
 
 const ESC: Record<string, string> = {
   '&': '&amp;',

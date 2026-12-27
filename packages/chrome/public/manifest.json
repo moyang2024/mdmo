@@ -9,7 +9,11 @@
         "file:///*/*.md",
         "file:///*/*.markdown",
         "file:///*.md",
-        "file:///*.markdown"
+        "file:///*.markdown",
+        "file:///*/*.MD",
+        "file:///*/*.MARKDOWN",
+        "file:///*.MD",
+        "file:///*.MARKDOWN"
       ],
       "js": ["content.js"],
       "css": ["content.css"],
