@@ -1,9 +1,9 @@
 {
   "name": "mdmo",
-  "displayName": "mdmo · 本地 Markdown 预览",
-  "description": "自定义 WebView 预览 Markdown：与 Chrome 插件完全一致的渲染（代码高亮、KaTeX 公式、mermaid 图表、GBK 编码、图表全屏与缩放）",
-  "version": "0.1.0",
-  "publisher": "mdmo-dev",
+  "displayName": "mo Markdown 预览",
+  "description": "优雅预览 Markdown，快捷演示",
+  "version": "1.0.0-beta",
+  "publisher": "mdmo",
   "license": "MIT",
   "icon": "icon.png",
   "categories": ["Other", "Visualization"],
@@ -16,7 +16,7 @@
     "build": "pnpm build:host && pnpm build:webview",
     "build:host": "node esbuild.mjs",
     "build:webview": "vite build",
-    "package": "node ../../scripts/pack-vscode.mjs"
+    "package": "node ../../scripts/pack-vscode.mjs --pre-release"
   },
   "dependencies": {
     "@mdmo/core": "workspace:*"
