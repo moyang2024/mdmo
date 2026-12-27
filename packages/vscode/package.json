@@ -45,6 +45,10 @@
         "command": "mdmo.openPreview",
         "title": "mdmo: 打开预览",
         "category": "mdmo"
+      },
+      {
+        "command": "vscode.openWith",
+        "title": "墨阳 Markdown 预览"
       }
     ],
     "customEditors": [
@@ -63,6 +67,12 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "vscode.openWith",
+          "when": "false"
+        }
+      ],
       "editor/title": [
         {
           "command": "vscode.openWith",

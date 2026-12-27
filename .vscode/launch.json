@@ -5,7 +5,10 @@
       "name": "mdmo: 扩展开发宿主（F5）",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/vscode"],
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode",
+        "--disable-extension=moyang.mdmo"
+      ],
       "outFiles": ["${workspaceFolder}/packages/vscode/out/**/*.js"],
       "preLaunchTask": "mdmo: build"
     }
