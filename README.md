@@ -65,3 +65,7 @@ node scripts/make-icons.mjs   # 图标重生成（改 branding/*.svg 后）
 ## License
 
 [MIT](LICENSE)
+
+## Credits
+
+- 应用图标字形基于 [Font Awesome Free](https://fontawesome.com) 的 markdown 图标改色（CC BY 4.0，本行即署名要求）
