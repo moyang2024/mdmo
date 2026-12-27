@@ -43,7 +43,7 @@
 
 | 步骤 | 内容 | 来源 |
 |---|---|---|
-| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.1.zip` |
+| 1. Upload | 上传 zip 包 | `releases/mdmo-chrome-v1.0.2.zip` |
 | 2. Store listing | 描述 | `store/chrome-description.md`（短描述+详细描述逐栏粘贴） |
 | | 图标 | `branding/store/icon-1024.png` |
 | | 截图 | `store/screenshots/`（1280×800，已生成：明/暗 × Chrome/VSCode 四张） |
@@ -55,9 +55,9 @@
 | 5. Review notes | 审核备注 | `store/review-notes.md` 全文粘贴 |
 | 6. Submit | 提交审核 | 首次审核通常 1–3 天（含 file access 权限会人工审） |
 
-### 转正（beta 结束后）
+### 更新版本（后续迭代）
 
-- `packages/chrome/public/manifest.json`：版本号 `1.0.0-beta` 不合法（只允许数字+点）——已是 `1.0.1`，直接递增 `1.0.2` 即可
+- 递增 `packages/chrome/public/manifest.json` 的版本号（只允许数字+点）
 - `pnpm release` → 新 zip → 控制台「提交新版本」
 
 ---
@@ -66,7 +66,7 @@
 
 | 项 | VSCode | Chrome |
 |---|---|---|
-| 版本 | 1.0.1 | 1.0.1 |
+| 版本 | 1.0.2 | 1.0.2 |
 | 通道 | 正式 | 正式 |
-| 产物 | `releases/mdmo-vscode-v1.0.1.vsix` | `releases/mdmo-chrome-v1.0.1.zip` |
-| 标识符 | moyang.mdmo | 墨阳 · Markdown |
+| 产物 | `releases/mdmo-vscode-v1.0.2.vsix` | `releases/mdmo-chrome-v1.0.2.zip` |
+| 线上 | [moyang.mdmo](https://marketplace.visualstudio.com/items?itemName=moyang.mdmo)（1.0.1 为预览通道残留） | 未上架（待 CWS 审核） |
