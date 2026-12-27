@@ -299,6 +299,14 @@
 /* —— TOC 折叠面板（createTocPanel 生成的 DOM）—— */
 
 .mdmo-toc {
+  /* 悬浮卡片（终审跟进 #4）：固定右下角，默认折叠只留「目录」按钮，不遮挡正文 */
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 999;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(60vh, 480px);
+  overflow: auto;
   background: var(--mdmo-bg-alt);
   color: var(--mdmo-fg);
   border: 1px solid var(--mdmo-border);
@@ -306,6 +314,7 @@
   font-family: var(--mdmo-font-sans);
   font-size: 14px;
   padding: 0.5em;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
 }
 
 .mdmo-toc__toggle {

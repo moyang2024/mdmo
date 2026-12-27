@@ -32,16 +32,17 @@ export function applyTheme(doc: Document, theme: ThemeMode): void {
   detachAuto = () => mq.removeEventListener('change', sync)
 }
 
-// 折叠面板结构：<nav class="mdmo-toc"> [button 切换] + [ul 嵌套列表（锚点跳转）]，
-// 折叠态由 nav 的 mdmo-toc--collapsed class 表达（CSS 控制显隐），aria-expanded 同步。
+// 悬浮折叠面板结构：<nav class="mdmo-toc"> [button 切换] + [ul 嵌套列表（锚点跳转）]，
+// 位置由 theme.css 固定在右下角（终审跟进 #4）；折叠态由 nav 的 mdmo-toc--collapsed
+// class 表达（CSS 控制显隐），aria-expanded 同步；默认折叠——浮层不遮挡正文。
 export function createTocPanel(toc: readonly TocItem[]): HTMLElement {
   const nav = document.createElement('nav')
-  nav.className = 'mdmo-toc'
+  nav.className = 'mdmo-toc mdmo-toc--collapsed'
 
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'mdmo-toc__toggle'
-  button.setAttribute('aria-expanded', 'true')
+  button.setAttribute('aria-expanded', 'false')
   button.textContent = '目录'
 
   const list = document.createElement('ul')

@@ -155,7 +155,7 @@ describe('shell：createTocPanel', () => {
   it('返回 <nav class="mdmo-toc"> 折叠面板（按钮 + 锚点列表）', () => {
     const panel = createTocPanel(toc)
     expect(panel.tagName).toBe('NAV')
-    expect(panel.className).toBe('mdmo-toc')
+    expect(panel.className).toContain('mdmo-toc')
     const button = panel.querySelector('button')
     expect(button).toBeTruthy()
     const links = [...panel.querySelectorAll('a')]
@@ -165,16 +165,17 @@ describe('shell：createTocPanel', () => {
     expect(panel.querySelectorAll('ul ul')).toHaveLength(1)
   })
 
-  it('点击按钮切换折叠状态', () => {
+  it('悬浮面板默认折叠，点击展开/再折叠', () => {
     const panel = createTocPanel(toc)
     const button = panel.querySelector('button') as HTMLButtonElement
+    expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    button.click()
     expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
     expect(button.getAttribute('aria-expanded')).toBe('true')
     button.click()
     expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    button.click()
-    expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
   })
 
   it('空 TOC 仍返回合法面板', () => {
