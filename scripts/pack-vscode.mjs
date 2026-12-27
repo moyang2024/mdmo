@@ -21,7 +21,7 @@ if (licenseCopied) copyFileSync(resolve(root, 'LICENSE'), licenseDest)
 try {
   execSync('pnpm build', { cwd: pkgDir, stdio: 'inherit' })
   execSync(
-    `pnpm exec vsce package --allow-missing-repository --no-dependencies ${preRelease ? '--pre-release' : ''} -o "${out.replace(/\//g, '\\')}"`,
+    `pnpm exec vsce package --allow-missing-repository --no-dependencies ${preRelease ? '--pre-release' : ''} -o "${out}"`,
     { cwd: pkgDir, stdio: 'inherit' },
   )
 } finally {
