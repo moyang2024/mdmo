@@ -1,4 +1,4 @@
-import MarkdownIt, { type Token } from 'markdown-it'
+import MarkdownIt from 'markdown-it'
 import taskLists from 'markdown-it-task-lists'
 
 export interface RenderEnv {
@@ -10,18 +10,5 @@ export interface RenderEnv {
 export function createMd(): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false })
   md.use(taskLists)
-  // markdown-it 原生把 ~~x~~ 渲染为 <s>；按 GFM 规范改写为 <del>。
-  md.core.ruler.push('gfm_strikethrough_del', (state) => {
-    const retag = (tokens: Token[]): void => {
-      for (const t of tokens) {
-        if (t.type === 'inline' && t.children) {
-          retag(t.children)
-        } else if (t.type === 's_open' || t.type === 's_close') {
-          t.tag = 'del'
-        }
-      }
-    }
-    retag(state.tokens)
-  })
   return md
 }
