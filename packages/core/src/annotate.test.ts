@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountAnnotate } from './annotate'
 
-afterEach(() => { mountAnnotate().remove() })
+// 单例根节点跨用例存活（模块级引用）：先清墨迹防泄漏，再摘出文档
+afterEach(() => {
+  const r = mountAnnotate()
+  r.querySelectorAll('path.mdmo-annotate-stroke').forEach(p => p.remove())
+  r.remove()
+})
 
 function click(el: Element): void { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) }
 function pressEsc(): void { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) }
@@ -52,5 +57,54 @@ describe('模式切换', () => {
     expect(root.classList.contains('mdmo-annotate--active')).toBe(true)
     click(root.querySelector('.mdmo-annotate-exit')!)
     expect(root.classList.contains('mdmo-annotate--active')).toBe(false)
+  })
+})
+
+function pointer(type: string, x: number, y: number): MouseEvent {
+  return new MouseEvent(type, { bubbles: true, clientX: x, clientY: y })
+}
+
+describe('画笔绘制', () => {
+  it('一次按下-移动-抬起产生一条默认红/3px 圆头路径', () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    const layer = root.querySelector('.mdmo-annotate-layer')!
+    layer.dispatchEvent(pointer('pointerdown', 10, 10))
+    layer.dispatchEvent(pointer('pointermove', 40, 30))
+    layer.dispatchEvent(pointer('pointermove', 80, 60))
+    layer.dispatchEvent(pointer('pointerup', 80, 60))
+    const p = root.querySelectorAll('path.mdmo-annotate-stroke')
+    expect(p).toHaveLength(1)
+    expect(p[0].getAttribute('stroke')).toBe('#E5484D')
+    expect(p[0].getAttribute('stroke-width')).toBe('3')
+    expect(p[0].getAttribute('fill')).toBe('none')
+    expect(p[0].getAttribute('d')!.startsWith('M 10 10')).toBe(true)
+  })
+  it('选第二色第二粗细后新笔跟随所选', () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    click([...root.querySelectorAll('.mdmo-annotate-color')][1]!)
+    click([...root.querySelectorAll('.mdmo-annotate-width')][1]!)
+    const layer = root.querySelector('.mdmo-annotate-layer')!
+    layer.dispatchEvent(pointer('pointerdown', 0, 0))
+    layer.dispatchEvent(pointer('pointerup', 5, 5))
+    const p = root.querySelector('path.mdmo-annotate-stroke')!
+    expect(p.getAttribute('stroke')).toBe('#F0B429')
+    expect(p.getAttribute('stroke-width')).toBe('6')
+  })
+  it('坐标加滚动补偿（scrollX/Y=100/200 时按文档坐标落笔）', () => {
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: 100 })
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 200 })
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    const layer = root.querySelector('.mdmo-annotate-layer')!
+    layer.dispatchEvent(pointer('pointerdown', 10, 10))
+    layer.dispatchEvent(pointer('pointerup', 10, 10))
+    expect(root.querySelector('path.mdmo-annotate-stroke')!.getAttribute('d')).toContain('110 210')
+  })
+  it('pen 态不含 eraser 态 class（pointer-events 契约，见 Review Focus 3）', () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    expect(root.classList.contains('mdmo-annotate--eraser')).toBe(false)
   })
 })
