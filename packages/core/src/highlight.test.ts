@@ -29,6 +29,12 @@ describe('代码高亮', () => {
     expect(h).not.toContain('<span')
   })
 
+  it('缩进代码块（4 空格）同样套 mdmo-code 主题样式', () => {
+    const h = md.render('    const a = 1')
+    expect(h).toContain('<pre class="mdmo-code"><code class="hljs">')
+    expect(h).toContain('const a = 1')
+  })
+
   it('未知语言 fence 同样无任何 hljs span', () => {
     const h = md.render('```nope\n<b>\n```')
     expect(h).not.toContain('<span')

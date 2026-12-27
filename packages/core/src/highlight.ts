@@ -47,4 +47,9 @@ export function applyCodeHighlighting(md: MarkdownIt): void {
     return `<pre class="mdmo-code"><code class="hljs${langClass}">${highlighted}</code></pre>\n`
   }
   md.renderer.rules.fence = renderFence
+
+  // 缩进代码块与 fence 同一视觉契约：无语言信息 → hljs 容器 + 转义文本（终审跟进 #2）
+  md.renderer.rules.code_block = (tokens, idx) => {
+    return `<pre class="mdmo-code"><code class="hljs">${escapeHtml(tokens[idx].content)}</code></pre>\n`
+  }
 }
