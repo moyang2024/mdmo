@@ -167,6 +167,7 @@ function buildOnce(): void {
   fab.type = 'button'
   fab.className = 'mdmo-annotate-fab'
   fab.setAttribute('aria-label', '批注')
+  fab.textContent = '✎'
   layer = document.createElement('div')
   layer.className = 'mdmo-annotate-layer'
   svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
