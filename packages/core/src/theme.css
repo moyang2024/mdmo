@@ -1,5 +1,5 @@
 /*
- * mdmo 页面级 Markdown 排版主题（Claude 官网色系：暖米底 / 暖炭黑文字 / 赤陶橙强调）。
+ * mdmo 页面级 Markdown 排版主题（墨阳 MD 主题色：暖米底 / 暖炭黑文字 / 赤陶橙强调）。
  *
  * 变量双通道：
  *   1. 显式通道  data-theme="light" | "dark"（宿主经 applyTheme 写入）

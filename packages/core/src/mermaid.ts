@@ -3,7 +3,7 @@
 // mermaid 全量包体大：只在真正水合时动态 import，core 的静态使用方（Chrome MV3 service worker
 // 里只 render 不水合等场景）不被迫加载 mermaid。本模块严禁顶层静态 import('mermaid')。
 
-// 主题变量按 docs 设计文档色系（Claude Code 官网风格：暖米色底 / 暖炭黑文字 / 赤陶橙强调色）。
+// 主题变量采用墨阳 MD 主题色（暖米色底 / 暖炭黑文字 / 赤陶橙强调色）。
 // 节点/子图/参与者填充用同色系暖底 + 赤陶橙描边，连线用暖灰保证明暗两套均可见；
 // useMaxWidth 关闭（紧凑空间横向滚动而非缩成不可读的一小条，见 theme.css .mermaid 容器）。
 const THEME_VARIABLES: Record<'light' | 'dark', Record<string, string>> = {

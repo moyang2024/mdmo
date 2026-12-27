@@ -2,7 +2,7 @@
  * 代码块样式：容器（pre.mdmo-code > code.hljs）+ highlight.js token 配色。
  *
  * 代码块在明暗两主题下都用深底浅字（终端质感，色值与 theme.css 的
- * --mdmo-code-bg/--mdmo-code-fg 同源）；token 配色取 Claude 色系的暖调衍生：
+ * --mdmo-code-bg/--mdmo-code-fg 同源）；token 配色取墨阳 MD 主题色的暖调衍生：
  * 赤陶橙（关键字）、鼠尾草绿（字符串）、沙金（数字）、灰蓝（函数/类型）、暖灰（注释）。
  * token 不随主题切换（底色恒深），故用固定色值而非 CSS 变量。
  */
