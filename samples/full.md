@@ -216,6 +216,8 @@ sequenceDiagram
 
 [跳转到 GBK 样例](./gbk-sample.md)
 
+[跳转到压力测试样例](./stress.md)（超长行代码、百行代码块、复杂流程图、多参与者时序图、宽表格）
+
 ## 任务列表
 
 - [x] markdown-it 管线搭建
