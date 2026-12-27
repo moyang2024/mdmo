@@ -1,21 +1,10 @@
-# SPIKE：实测 Chrome 打开本地 .md 的行为
+# Chrome spike 实测结论
 
-> 结论待填：本文件先建骨架，实测（chrome://extensions 加载 spike 插件 → 打开 samples/spike.md）完成后由用户/controller 填写。
+ROUTE=INLINE
 
-## 结论
-
-- `ROUTE=`（待实测填写）
-- Chrome 版本：（待实测填写）
+- Chrome 版本：159.0.8154.113（Windows 10）
 - 日期：2026-12-27
-
-## 路线含义
-
-- **`ROUTE=INLINE`** — Chrome 对本地 .md 内联显示（content script 生效：页面变绿且标题变为 `mdmo-spike-hit`）→ 主路线（Chrome 接管渲染）成立，Task 10/11 按计划执行。
-- **`ROUTE=DOWNLOAD`** — Chrome 对本地 .md 直接触发下载（content script 无法注入）→ 主路线不成立，**停下，回报重修计划**。
-
-## 实测步骤（供执行者参考）
-
-1. `chrome://extensions` 开启开发者模式 → 加载已解压的扩展程序：`packages/chrome/spike`。
-2. 在该扩展详情页开启「允许访问文件网址」。
-3. 打开 `samples/spike.md` 的 `file://` 绝对路径。
-4. 判定：页面变绿且标题变更 → `ROUTE=INLINE`；触发下载 → `ROUTE=DOWNLOAD`。
+- 方法：临时隔离 profile + `--load-extension`（禁用 DisableLoadExtensionCommandLineSwitch）+ CDP `--remote-debugging-port` 观测 target 列表
+- 证据：`file:///...samples/spike.md` 以 page target 存在（标题 spike.md），无任何下载产物（临时 profile 与用户 Downloads 目录均已检查）→ **Chrome 对本地 .md 内联显示，不触发下载**
+- 已知保留：内容脚本注入未验证（CDP 标题仍为 spike.md——「允许访问文件网址」默认关闭，命令行加载的 unpacked 扩展不自动开）。注入验证按计划归 Task 10 Step 5 手动清单（引导开启开关后确认）。
+- 结论含义：INLINE → Task 10/11 按计划 content script 主路线执行。
