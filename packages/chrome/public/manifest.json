@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "mdmo",
+  "name": "墨阳 · Markdown 预览",
   "version": "1.0.0",
   "description": "在浏览器里阅读本地 Markdown：即时渲染、代码高亮、数学公式、流程图、明暗主题（mdmo）",
   "icons": {
