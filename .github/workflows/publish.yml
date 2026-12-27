@@ -5,16 +5,11 @@
 #     Repository owner: moyang2024    Repository: mdmo
 #     Workflow: publish.yml           Environment: 留空
 #
-# 用法：Actions → publish-vscode → Run workflow，按需勾选是否 Pre-Release
+# 用法：Actions → publish-vscode → Run workflow
 name: publish-vscode
 
 on:
   workflow_dispatch:
-    inputs:
-      prerelease:
-        description: '发布为 Pre-Release 通道（转正后取消勾选）'
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -32,9 +27,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter mdmo build
-      - name: Publish (pre-release)
-        if: ${{ inputs.prerelease }}
-        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies --pre-release
       - name: Publish (stable)
-        if: ${{ !inputs.prerelease }}
         run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies

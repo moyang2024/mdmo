@@ -22,18 +22,12 @@
    - Environment：留空
    - 点 Create 即可，**不需要任何令牌**
 
-### 发布（二选一）
+### 发布（二选一，均为正式版）
 
 **自动（推荐）**：仓库推到 GitHub 后，Actions → publish-vscode → Run workflow
-（默认勾选 Pre-Release；跑完在 Marketplace 显示为预览通道）
 
 **手动备选**：Marketplace 管理页 → 发布者 moyang → 直接上传
-`releases/mdmo-vscode-v<版本>-pre.vsix`（网页登录即可，无需令牌；适合首次发布或 workflow 报错时兜底）
-
-### 转正（beta 结束后）
-
-- Run workflow 时**取消勾选 Pre-Release** 即可
-- 仓库侧同步：`scripts/pack-vscode.mjs` 调用处与 `package.json` 的 `package` 脚本去掉 `--pre-release` 参数（版本递增，如 1.0.2）
+`releases/mdmo-vscode-v<版本>.vsix`（网页登录即可，无需令牌；适合首次发布或 workflow 报错时兜底）
 
 ---
 
@@ -73,6 +67,6 @@
 | 项 | VSCode | Chrome |
 |---|---|---|
 | 版本 | 1.0.1 | 1.0.1 |
-| 通道 | Pre-Release | 正式 |
-| 产物 | `releases/mdmo-vscode-v1.0.1-pre.vsix` | `releases/mdmo-chrome-v1.0.1.zip` |
+| 通道 | 正式 | 正式 |
+| 产物 | `releases/mdmo-vscode-v1.0.1.vsix` | `releases/mdmo-chrome-v1.0.1.zip` |
 | 标识符 | moyang.mdmo | 墨阳 · Markdown |

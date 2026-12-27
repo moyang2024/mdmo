@@ -22,9 +22,10 @@
 2. 在扩展详情页开启「**允许访问文件网址**」（首次使用时插件也会引导）
 3. 双击/拖入任意 `.md` 文件，即刻渲染
 
-**VSCode 插件**（Pre-Release 通道）：
+**VSCode 插件**：
 
-- 下载本 Release 附件 `mdmo-vscode-v1.0.1-pre.vsix` → VSCode「从 VSIX 安装…」
+- VSCode 扩展市场搜「mdmo」直接安装（或 `code --install-extension moyang.mdmo`）
+- 或下载本 Release 附件 `mdmo-vscode-v1.0.1.vsix` → VSCode「从 VSIX 安装…」
 - 或从源码构建：`pnpm install && pnpm --filter mdmo package`
 
 打开任意 Markdown 文件 → 编辑器标题栏按钮或 `Ctrl+Shift+P` → 「mdmo: 打开预览」
@@ -38,7 +39,7 @@ mdmo 不收集、不上传任何数据。文件内容只在你的设备本地解
 | 文件 | 说明 |
 |---|---|
 | `mdmo-chrome-v1.0.1.zip` | Chrome 扩展（MV3），供「加载已解压的扩展程序」或商店上传 |
-| `mdmo-vscode-v1.0.1-pre.vsix` | VSCode 插件安装包（Pre-Release） |
+| `mdmo-vscode-v1.0.1.vsix` | VSCode 插件安装包 |
 
 ## ✦ 致谢
 
