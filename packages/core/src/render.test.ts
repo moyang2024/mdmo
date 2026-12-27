@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect, vi } from 'vitest'
 import DOMPurify from 'dompurify'
-import { renderMarkdown, applyTheme, createTocPanel, decodeText, enhanceCodeBlocks } from './index'
+import { renderMarkdown, applyTheme, createTocPanel, decodeText, enhanceCodeBlocks, enhanceDiagrams } from './index'
 import { createMd } from './markdown'
 import type { TocItem } from './toc'
 
@@ -219,6 +219,59 @@ describe('shell：enhanceCodeBlocks（代码块语言标签 + 复制按钮）', 
     expect(() => (root.querySelector('.mdmo-code__copy') as HTMLButtonElement).click()).not.toThrow()
     expect(document.execCommand).toHaveBeenCalledWith('copy')
     expect(document.querySelectorAll('.mdmo-copy-fallback')).toHaveLength(0)
+    root.remove()
+  })
+})
+
+describe('shell：图表灯箱（全屏查看 + 缩放）', () => {
+  function diagramRoot(): HTMLElement {
+    const { html } = renderMarkdown('```mermaid\ngraph TD\nA-->B\n```')
+    const root = document.createElement('div')
+    root.innerHTML = html
+    // 模拟水合完成：占位内已有 svg（enhanceDiagrams 只认已水合图表）
+    root.querySelectorAll('pre.mermaid').forEach((pre) => {
+      pre.innerHTML = '<svg width="10" height="10"></svg>'
+    })
+    document.body.appendChild(root)
+    return root
+  }
+
+  it('enhanceDiagrams 给每个图表加全屏按钮且幂等（未水合的占位不加）', () => {
+    const root = diagramRoot()
+    enhanceDiagrams(root)
+    expect(root.querySelectorAll('.mdmo-diagram__btn')).toHaveLength(1)
+    enhanceDiagrams(root)
+    expect(root.querySelectorAll('.mdmo-diagram__btn')).toHaveLength(1)
+    // 未水合占位（无 svg）不误加
+    const empty = document.createElement('div')
+    empty.innerHTML = '<pre class="mermaid">graph TD</pre>'
+    enhanceDiagrams(empty)
+    expect(empty.querySelectorAll('.mdmo-diagram__btn')).toHaveLength(0)
+    root.remove()
+  })
+
+  it('openDiagramLightbox 创建覆盖层：克隆 svg、缩放控件、Esc 关闭', () => {
+    const root = diagramRoot()
+    enhanceDiagrams(root)
+    ;(root.querySelector('.mdmo-diagram__btn') as HTMLButtonElement).click()
+    const overlay = document.querySelector('.mdmo-lightbox') as HTMLElement
+    expect(overlay).toBeTruthy()
+    expect(overlay.querySelector('svg')).toBeTruthy()
+    expect(overlay.querySelector('.mdmo-lightbox__zoom-label')?.textContent).toContain('100')
+    ;(overlay.querySelector('.mdmo-lightbox__zoom-in') as HTMLButtonElement).click()
+    expect(overlay.querySelector('.mdmo-lightbox__zoom-label')?.textContent).toContain('120')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(document.querySelector('.mdmo-lightbox')).toBeNull()
+    root.remove()
+  })
+
+  it('点击遮罩空白处关闭（点 svg 本身不关）', () => {
+    const root = diagramRoot()
+    enhanceDiagrams(root)
+    ;(root.querySelector('.mdmo-diagram__btn') as HTMLButtonElement).click()
+    const overlay = document.querySelector('.mdmo-lightbox') as HTMLElement
+    ;(overlay.querySelector('.mdmo-lightbox__stage') as HTMLElement).click()
+    expect(document.querySelector('.mdmo-lightbox')).toBeNull()
     root.remove()
   })
 })

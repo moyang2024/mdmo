@@ -284,6 +284,105 @@
   overflow-x: auto;
 }
 
+/* 图表全屏按钮（enhanceDiagrams 生成）：悬停图表时浮现于右上角 */
+pre.mdmo-diagram-host {
+  position: relative;
+}
+
+.mdmo-diagram__btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+  line-height: 1;
+  color: rgb(240 238 230 / 0.8);
+  background: rgb(31 29 26 / 0.85);
+  border: 1px solid rgb(240 238 230 / 0.18);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+
+pre.mdmo-diagram-host:hover > .mdmo-diagram__btn,
+.mdmo-diagram__btn:focus-visible {
+  opacity: 1;
+}
+
+.mdmo-diagram__btn:hover {
+  color: #e08b6d;
+  border-color: #e08b6d;
+}
+
+/* —— 图表灯箱（全屏查看 + 缩放）—— 灯箱挂 body 下，样式不依赖 .mdmo 作用域 */
+
+.mdmo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.mdmo-lightbox__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #1f1d1a;
+  color: #f0eee6;
+  border-bottom: 1px solid rgb(240 238 230 / 0.12);
+  font-family: var(--mdmo-font-mono, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: 13px;
+  user-select: none;
+}
+
+.mdmo-lightbox__zoom-label {
+  min-width: 44px;
+  text-align: center;
+  color: rgb(240 238 230 / 0.7);
+}
+
+.mdmo-lightbox__btn {
+  font: inherit;
+  color: rgb(240 238 230 / 0.8);
+  background: transparent;
+  border: 1px solid rgb(240 238 230 / 0.18);
+  border-radius: 5px;
+  padding: 0.15em 0.7em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.mdmo-lightbox__btn:hover {
+  color: #e08b6d;
+  border-color: #e08b6d;
+}
+
+.mdmo-lightbox__close {
+  margin-left: auto;
+  font-size: 16px;
+}
+
+.mdmo-lightbox__stage {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+
+.mdmo-lightbox__inner {
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.mdmo-lightbox__svg {
+  display: block;
+}
+
 .mdmo pre.mermaid svg {
   display: block;
   margin: 0 auto;

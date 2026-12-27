@@ -145,3 +145,109 @@ function legacyCopy(text: string): void {
   ta.remove()
   if (!ok) throw new Error('execCommand copy failed')
 }
+
+// 图表灯箱（全屏查看 + 缩放）：enhanceDiagrams 给每个已水合的 mermaid 图表加全屏按钮
+// （宿主在 hydrateMermaid 完成后调用）；openDiagramLightbox 用纯 CSS 覆盖层铺满视口展示
+// 图表克隆——刻意不用 Fullscreen API（VSCode webview iframe 沙箱无 allow-fullscreen），
+// 两端行为一致。缩放用 zoom（参与布局，滚动区随缩放正确增长）；Esc / 点击遮罩空白关闭。
+export function enhanceDiagrams(root: ParentNode): void {
+  const pres = root.querySelectorAll('pre.mermaid')
+  for (const pre of Array.from(pres)) {
+    if (pre.querySelector('svg') === null) continue // 未水合占位不误加
+    if (pre.querySelector('.mdmo-diagram__btn')) continue // 幂等
+    pre.classList.add('mdmo-diagram-host')
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'mdmo-diagram__btn'
+    btn.title = '全屏查看图表'
+    btn.setAttribute('aria-label', '全屏查看图表')
+    btn.textContent = '⛶'
+    btn.addEventListener('click', () => {
+      const svg = pre.querySelector('svg')
+      if (svg) openDiagramLightbox(svg)
+    })
+    pre.appendChild(btn)
+  }
+}
+
+export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
+  const overlay = document.createElement('div')
+  overlay.className = 'mdmo-lightbox'
+  overlay.setAttribute('role', 'dialog')
+  overlay.setAttribute('aria-label', '图表全屏查看')
+
+  const label = document.createElement('span')
+  label.className = 'mdmo-lightbox__zoom-label'
+  const stage = document.createElement('div')
+  stage.className = 'mdmo-lightbox__stage'
+  const inner = document.createElement('div')
+  inner.className = 'mdmo-lightbox__inner'
+
+  let scale = 1
+  const apply = (): void => {
+    inner.style.zoom = String(scale)
+    label.textContent = `${Math.round(scale * 100)}%`
+  }
+  const zoomBy = (factor: number): void => {
+    scale = Math.min(5, Math.max(0.2, scale * factor))
+    apply()
+  }
+
+  const mkBtn = (cls: string, text: string, onClick: () => void): HTMLButtonElement => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = `mdmo-lightbox__btn ${cls}`
+    b.textContent = text
+    b.addEventListener('click', onClick)
+    return b
+  }
+
+  const svgClone = sourceSvg.cloneNode(true) as SVGSVGElement
+  svgClone.classList.add('mdmo-lightbox__svg')
+  inner.appendChild(svgClone)
+  stage.appendChild(inner)
+
+  const bar = document.createElement('div')
+  bar.className = 'mdmo-lightbox__bar'
+  const close = (): void => {
+    overlay.remove()
+    document.removeEventListener('keydown', onKey, true)
+  }
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') close()
+  }
+  const fit = (): void => {
+    const box = svgClone.getBoundingClientRect()
+    scale = Math.min(1, (stage.clientWidth - 32) / (box.width || 1), (stage.clientHeight - 32) / (box.height || 1))
+    apply()
+  }
+  bar.append(
+    mkBtn('mdmo-lightbox__zoom-out', '−', () => zoomBy(1 / 1.2)),
+    label,
+    mkBtn('mdmo-lightbox__zoom-in', '+', () => zoomBy(1.2)),
+    mkBtn('mdmo-lightbox__zoom-reset', '100%', () => {
+      scale = 1
+      apply()
+    }),
+    mkBtn('mdmo-lightbox__zoom-fit', '适应', fit),
+    mkBtn('mdmo-lightbox__close', '×', close),
+  )
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === stage || e.target === overlay) close()
+  })
+  stage.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2)
+    },
+    { passive: false },
+  )
+  document.addEventListener('keydown', onKey, true)
+
+  overlay.append(bar, stage)
+  document.body.appendChild(overlay)
+  apply()
+}
