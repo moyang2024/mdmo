@@ -20,6 +20,7 @@
   --mdmo-border: #E3DFD3;      /* 分隔线/表格边 */
   --mdmo-code-bg: #1F1D1A;     /* 代码块深底（明暗两主题均深底，终端质感） */
   --mdmo-code-fg: #F0EEE6;     /* 代码块浅字 */
+  --mdmo-inline-code-bg: #ECE8DD; /* 行内代码芯片底（比 bg-alt 深半档，区分但不重） */
   --mdmo-selection: rgba(217, 119, 87, 0.28);
 
   --mdmo-font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -39,6 +40,7 @@
     --mdmo-border: #3B382F;
     --mdmo-code-bg: #1F1D1A;
     --mdmo-code-fg: #F0EEE6;
+    --mdmo-inline-code-bg: #2E2B25;
     --mdmo-selection: rgba(217, 119, 87, 0.4);
   }
 }
@@ -53,6 +55,7 @@
   --mdmo-border: #3B382F;
   --mdmo-code-bg: #1F1D1A;
   --mdmo-code-fg: #F0EEE6;
+  --mdmo-inline-code-bg: #2E2B25;
   --mdmo-selection: rgba(217, 119, 87, 0.4);
 }
 
@@ -225,14 +228,15 @@
 }
 
 /* —— 行内代码（等宽点缀）—— */
-/* 深色芯片：底/字与代码块同源（--mdmo-code-bg/fg），明暗主题下对比度一致拉满 */
+/* 主题感知浅芯片：比页面底深半档、比代码块浅得多（用户反馈：纯深芯片太重），
+   文字用正文字色（明暗主题均为高对比对） */
 
 .mdmo :not(pre) > code {
   font-family: var(--mdmo-font-mono);
   font-size: 0.875em;
-  background: var(--mdmo-code-bg);
-  color: var(--mdmo-code-fg);
-  border: 1px solid rgb(240 238 230 / 0.14);
+  background: var(--mdmo-inline-code-bg);
+  color: var(--mdmo-fg);
+  border: 1px solid var(--mdmo-border);
   border-radius: 5px;
   padding: 0.1em 0.4em;
 }
