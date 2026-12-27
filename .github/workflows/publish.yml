@@ -46,7 +46,8 @@ jobs:
         run: pnpm release
 
       - name: 发布到 VSCode Marketplace（正式版）
-        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies --packagePath "releases/mdmo-vscode-v${{ steps.meta.outputs.version }}.vsix"
+        # --filter 使 CWD 为 packages/vscode，故用相对包目录路径
+        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies --packagePath "../../releases/mdmo-vscode-v${{ steps.meta.outputs.version }}.vsix"
 
       - name: 创建 GitHub Release（release note + 附件）
         env:
