@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountAnnotate } from './annotate'
 
-// 单例根节点跨用例存活（模块级引用）：先清墨迹防泄漏，再摘出文档
+// 单例根节点跨用例存活（模块级引用）：先把撤销栈抽干回空，再清墨迹防泄漏，最后摘出文档
 afterEach(() => {
   const r = mountAnnotate()
+  const undo = r.querySelector('.mdmo-annotate-undo') as HTMLButtonElement | null
+  while (undo && !undo.hasAttribute('disabled')) click(undo)
   r.querySelectorAll('path.mdmo-annotate-stroke').forEach(p => p.remove())
+  r.classList.remove('mdmo-annotate--eraser')
   r.remove()
 })
 
@@ -106,5 +109,72 @@ describe('画笔绘制', () => {
     const root = mountAnnotate()
     click(root.querySelector('.mdmo-annotate-fab')!)
     expect(root.classList.contains('mdmo-annotate--eraser')).toBe(false)
+  })
+})
+
+// 公共 helper：进激活态并画 n 笔（(10,y)→(50,y) 平行线，y=10+i*30）；
+// 若单例残留橡皮态（上一用例切过），先点橡皮按钮切回 pen
+function drawStrokes(root: HTMLElement, n: number): void {
+  if (root.classList.contains('mdmo-annotate--eraser')) click(root.querySelector('.mdmo-annotate-tool')!)
+  const layer = root.querySelector('.mdmo-annotate-layer')!
+  for (let i = 0; i < n; i++) {
+    const y = 10 + i * 30
+    layer.dispatchEvent(pointer('pointerdown', 10, y))
+    layer.dispatchEvent(pointer('pointermove', 50, y))
+    layer.dispatchEvent(pointer('pointerup', 50, y))
+  }
+}
+
+// jsdom 的 elementFromPoint 可能未实现（spyOn 会抛）：直接赋值 stub，用后恢复
+function stubHit(el: Element | null): () => void {
+  const orig = document.elementFromPoint
+  document.elementFromPoint = () => el
+  return () => { document.elementFromPoint = orig }
+}
+
+describe('橡皮与撤销', () => {
+  it('橡皮态下按下命中处删除整条', () => {
+    const root = mountAnnotate()
+    drawStrokes(root, 2)
+    click(root.querySelector('.mdmo-annotate-tool')!)
+    expect(root.classList.contains('mdmo-annotate--eraser')).toBe(true) // 先证进入橡皮态
+    const restore = stubHit(root.querySelectorAll('path.mdmo-annotate-stroke')[0]!)
+    try {
+      root.querySelector('.mdmo-annotate-layer')!.dispatchEvent(pointer('pointerdown', 20, 20))
+    } finally { restore() }
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(1)
+  })
+  it('撤销恢复被擦的笔', () => {
+    const root = mountAnnotate()
+    drawStrokes(root, 2)
+    click(root.querySelector('.mdmo-annotate-tool')!)
+    const restore = stubHit(root.querySelectorAll('path.mdmo-annotate-stroke')[0]!)
+    try {
+      root.querySelector('.mdmo-annotate-layer')!.dispatchEvent(pointer('pointerdown', 20, 20))
+    } finally { restore() }
+    click(root.querySelector('.mdmo-annotate-undo')!)
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(2)
+  })
+  it('清空全删，一次撤销全恢复', () => {
+    const root = mountAnnotate()
+    drawStrokes(root, 3)
+    click(root.querySelector('.mdmo-annotate-clear')!)
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(0)
+    click(root.querySelector('.mdmo-annotate-undo')!)
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(3)
+  })
+  it('撤销按钮 disabled 跟随栈空', () => {
+    const root = mountAnnotate()
+    const undo = root.querySelector('.mdmo-annotate-undo')! as HTMLButtonElement
+    expect(undo.hasAttribute('disabled')).toBe(true)
+    drawStrokes(root, 1)
+    expect(undo.hasAttribute('disabled')).toBe(false)
+    click(undo)
+    expect(undo.hasAttribute('disabled')).toBe(true)
+  })
+  it('空栈撤销无操作不抛', () => {
+    const root = mountAnnotate()
+    expect(() => click(root.querySelector('.mdmo-annotate-undo')!)).not.toThrow()
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(0)
   })
 })

@@ -27,6 +27,51 @@ let cur: SVGPathElement | null = null
 let prevX = 0
 let prevY = 0
 
+// 撤销栈：动作制（spec 决策 7——加笔/擦笔/清空均可撤销；无 redo）
+type AnnotateAction =
+  | { kind: 'add'; path: SVGPathElement }
+  | { kind: 'erase'; path: SVGPathElement }
+  | { kind: 'clear'; paths: SVGPathElement[] }
+let undoStack: AnnotateAction[] = []
+let undoBtn: HTMLButtonElement | null = null
+
+/** 橡皮命中：命中点处整条笔画删除（笔画级橡皮，spec 决策 6）。 */
+function eraseAt(e: PointerEvent): void {
+  const el = document.elementFromPoint(e.clientX, e.clientY)
+  const path = el instanceof Element ? el.closest('.mdmo-annotate-stroke') : null
+  if (path && path.isConnected) {
+    // closest('.mdmo-annotate-stroke') 已保证是笔画 path；不用 instanceof SVGPathElement
+    // （jsdom 不实现该接口，instanceof 恒假——此处为跨环境兼容的唯一硬要求）
+    undoStack.push({ kind: 'erase', path: path as SVGPathElement })
+    path.remove()
+    syncUndo()
+  }
+}
+
+/** 撤销：弹栈逆操作（add→删、erase→回插、clear→整批回插）。 */
+function undo(): void {
+  const a = undoStack.pop()
+  if (!a) return
+  if (a.kind === 'add') a.path.remove()
+  else if (a.kind === 'erase') svg?.appendChild(a.path)
+  else for (const p of a.paths) svg?.appendChild(p)
+  syncUndo()
+}
+
+/** 清空：删全部笔画，作为单个撤销动作（spec 决策 7）。 */
+function clearAll(): void {
+  const paths = [...(svg?.querySelectorAll('.mdmo-annotate-stroke') ?? [])]
+  if (paths.length === 0) return
+  for (const p of paths) p.remove()
+  undoStack.push({ kind: 'clear', paths })
+  syncUndo()
+}
+
+/** 撤销按钮 disabled 跟随栈空。 */
+function syncUndo(): void {
+  undoBtn?.toggleAttribute('disabled', undoStack.length === 0)
+}
+
 /** client 坐标 → 文档坐标（滚动补偿）。 */
 function docPos(e: MouseEvent): [number, number] {
   return [e.clientX + window.scrollX, e.clientY + window.scrollY]
@@ -58,23 +103,28 @@ function syncSelection(): void {
   }
 }
 
-/** 画笔指针流：起笔建 path，move 中点二次平滑，抬笔收束。 */
+/** 指针流：橡皮态=按住途经即擦；画笔态=起笔建 path，move 中点二次平滑，抬笔入撤销栈。 */
 function wireDrawing(): void {
   if (!layer) return
+  const eraserMode = (): boolean => root!.classList.contains('mdmo-annotate--eraser')
   const begin = (e: PointerEvent): void => {
     drawing = true
-    const [x, y] = docPos(e)
-    cur = document.createElementNS(SVG_NS, 'path')
-    cur.setAttribute('class', 'mdmo-annotate-stroke')
-    cur.setAttribute('stroke', COLORS[colorIdx])
-    cur.setAttribute('stroke-width', String(WIDTHS[widthIdx]))
-    cur.setAttribute('fill', 'none')
-    cur.setAttribute('stroke-linecap', 'round')
-    cur.setAttribute('stroke-linejoin', 'round')
-    cur.setAttribute('d', `M ${x} ${y}`)
-    prevX = x
-    prevY = y
-    svg!.appendChild(cur)
+    if (eraserMode()) {
+      eraseAt(e)
+    } else {
+      const [x, y] = docPos(e)
+      cur = document.createElementNS(SVG_NS, 'path')
+      cur.setAttribute('class', 'mdmo-annotate-stroke')
+      cur.setAttribute('stroke', COLORS[colorIdx])
+      cur.setAttribute('stroke-width', String(WIDTHS[widthIdx]))
+      cur.setAttribute('fill', 'none')
+      cur.setAttribute('stroke-linecap', 'round')
+      cur.setAttribute('stroke-linejoin', 'round')
+      cur.setAttribute('d', `M ${x} ${y}`)
+      prevX = x
+      prevY = y
+      svg!.appendChild(cur)
+    }
     // 捕获指针防出窗断笔；jsdom 无此 API，静默跳过
     try {
       layer!.setPointerCapture(e.pointerId)
@@ -82,7 +132,12 @@ function wireDrawing(): void {
     }
   }
   const move = (e: PointerEvent): void => {
-    if (!drawing || !cur) return
+    if (!drawing) return
+    if (eraserMode()) {
+      eraseAt(e) // capture 重定向了 move 的 target，命中走 elementFromPoint（Review Focus 2）
+      return
+    }
+    if (!cur) return
     const [x, y] = docPos(e)
     // 中点二次平滑：以上一控制点弯向本次与上次的重点，圆头无折角
     cur.setAttribute('d', `${cur.getAttribute('d')} Q ${prevX} ${prevY} ${(prevX + x) / 2} ${(prevY + y) / 2}`)
@@ -90,6 +145,10 @@ function wireDrawing(): void {
     prevY = y
   }
   const finish = (): void => {
+    if (drawing && cur) {
+      undoStack.push({ kind: 'add', path: cur })
+      syncUndo()
+    }
     drawing = false
     cur = null
   }
@@ -114,13 +173,7 @@ function buildOnce(): void {
   svg.setAttribute('class', 'mdmo-annotate-svg')
   bar = document.createElement('div')
   bar.className = 'mdmo-annotate-bar'
-  const exit = document.createElement('button')
-  exit.type = 'button'
-  exit.className = 'mdmo-annotate-exit'
-  exit.setAttribute('aria-label', '退出批注')
-  exit.textContent = '退出'
-  bar.appendChild(exit)
-  // 色点 ×3 与粗细点 ×2（data-* 供样式与测试定位；aria-label 全中文）
+  // 工具条：色点 ×3、粗细点 ×2、橡皮、撤销、清空、退出（aria-label 全中文）
   const COLOR_LABELS = ['红色', '琥珀色', '蓝色']
   const WIDTH_LABELS = ['细', '粗']
   COLORS.forEach((c, i) => {
@@ -150,10 +203,43 @@ function buildOnce(): void {
     })
     bar!.appendChild(b)
   })
+  const tool = document.createElement('button')
+  tool.type = 'button'
+  tool.className = 'mdmo-annotate-tool'
+  tool.setAttribute('aria-label', '橡皮')
+  tool.textContent = '橡皮'
+  tool.dataset.active = 'false'
+  tool.addEventListener('click', () => {
+    const on = root!.classList.toggle('mdmo-annotate--eraser')
+    tool.dataset.active = String(on)
+  })
+  bar.appendChild(tool)
+  undoBtn = document.createElement('button')
+  undoBtn.type = 'button'
+  undoBtn.className = 'mdmo-annotate-undo'
+  undoBtn.setAttribute('aria-label', '撤销')
+  undoBtn.textContent = '撤销'
+  undoBtn.addEventListener('click', () => undo())
+  bar.appendChild(undoBtn)
+  const clearBtn = document.createElement('button')
+  clearBtn.type = 'button'
+  clearBtn.className = 'mdmo-annotate-clear'
+  clearBtn.setAttribute('aria-label', '清空')
+  clearBtn.textContent = '清空'
+  clearBtn.addEventListener('click', () => clearAll())
+  bar.appendChild(clearBtn)
+  const exit = document.createElement('button')
+  exit.type = 'button'
+  exit.className = 'mdmo-annotate-exit'
+  exit.setAttribute('aria-label', '退出批注')
+  exit.textContent = '退出'
+  bar.appendChild(exit)
   layer.appendChild(svg)
   root.append(fab, layer, bar)
   fab.addEventListener('click', () => setActive(true))
   exit.addEventListener('click', () => setActive(false))
+  syncSelection()
+  syncUndo()
   wireDrawing()
   // Esc 仅在激活态退出；监听挂 document 层——Chrome 整文档替换不换 document 对象，监听存活
   document.addEventListener('keydown', (e: KeyboardEvent) => {
