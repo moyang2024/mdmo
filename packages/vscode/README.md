@@ -1,4 +1,4 @@
-# 墨阳 · Markdown 预览
+# 墨阳 · Markdown
 
 优雅预览 Markdown，快捷演示。
 

@@ -1,4 +1,4 @@
-# 墨阳 · Markdown 预览
+# 墨阳 · Markdown
 
 在浏览器和 VSCode 里获得**完全一致**的高质量 Markdown 渲染——两个宿主共享同一个渲染内核（`packages/core`），一份解析逻辑 + 一套样式。
 
