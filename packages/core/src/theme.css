@@ -289,6 +289,53 @@
   margin: 0 auto;
 }
 
+/* 立体感：节点/参与者/备注投影悬浮（终审后跟进·视觉打磨第二批） */
+.mdmo .mermaid .node rect,
+.mdmo .mermaid .node circle,
+.mdmo .mermaid .node ellipse,
+.mdmo .mermaid .node polygon,
+.mdmo .mermaid .actor,
+.mdmo .mermaid .note {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.28));
+}
+
+/* 悬停微抬升：正文中浏览图表时的空间反馈 */
+.mdmo .mermaid .node {
+  transition: transform 0.15s ease;
+}
+
+.mdmo .mermaid .node:hover {
+  transform: translateY(-2px);
+}
+
+/* 粒子流动动画：连线虚线滚动（流动感） */
+.mdmo .mermaid .flowchart-link {
+  stroke-dasharray: 7 5;
+  animation: mdmo-dashdraw 0.8s linear infinite;
+}
+
+@keyframes mdmo-dashdraw {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+/* 尊重系统「减少动态效果」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .mdmo .mermaid .flowchart-link {
+    animation: none;
+    stroke-dasharray: none;
+  }
+
+  .mdmo .mermaid .node {
+    transition: none;
+  }
+
+  .mdmo .mermaid .node:hover {
+    transform: none;
+  }
+}
+
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
 
 .mdmo .katex-display {
