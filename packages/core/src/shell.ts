@@ -178,7 +178,10 @@ export function enhanceDiagrams(root: ParentNode): void {
 
 export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
   const overlay = document.createElement('div')
-  overlay.className = 'mdmo-lightbox'
+  // 叠加 mdmo 容器类：灯箱不在 .mdmo 作用域内时（VSCode 灯箱挂 body），mermaid 的
+  // CSS 打磨（边线标签 padding、流动动画、节点描边/悬停）也能全部生效；灯箱自身
+  // 的背景规则声明在后、级联覆盖 .mdmo 的底色
+  overlay.className = 'mdmo-lightbox mdmo'
   overlay.setAttribute('role', 'dialog')
   overlay.setAttribute('aria-label', '图表全屏查看')
 
