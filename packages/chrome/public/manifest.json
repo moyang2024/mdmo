@@ -2,6 +2,23 @@
   "manifest_version": 3,
   "name": "mdmo",
   "version": "0.1.0",
+  "description": "在浏览器里阅读本地 Markdown：即时渲染、代码高亮、数学公式、流程图、明暗主题（mdmo）",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "mdmo · 本地 Markdown 预览",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "host_permissions": ["file:///*"],
   "permissions": ["storage"],
   "content_scripts": [
@@ -22,6 +39,5 @@
     }
   ],
   "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup.html" },
   "message_serialization": "structured_clone"
 }

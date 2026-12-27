@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- mdmo 小尺寸图标（16/32px 简化版）：只保留底 + M，去掉箭头与光标细节 -->
+  <rect x="0" y="0" width="128" height="128" rx="28" fill="#1F1D1A"/>
+  <path d="M 22 92 V 40 L 42 66 L 62 40 V 92"
+        fill="none" stroke="#D97757" stroke-width="12" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

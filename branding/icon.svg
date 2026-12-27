@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- mdmo 应用图标：暗暖黑圆角方块 + 赤陶橙 M↓ 印记 + 暖米终端光标块（方案 A） -->
+  <rect x="0" y="0" width="128" height="128" rx="28" fill="#1F1D1A"/>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#3B382F" stroke-width="2"/>
+
+  <!-- M：方块端点粗笔画，终端字体质感 -->
+  <path d="M 22 92 V 40 L 42 66 L 62 40 V 92"
+        fill="none" stroke="#D97757" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- ↓：下载/渲染箭头 -->
+  <path d="M 84 38 V 76" fill="none" stroke="#D97757" stroke-width="11" stroke-linecap="square"/>
+  <path d="M 70 74 H 98 L 84 92 Z" fill="#D97757"/>
+
+  <!-- 终端光标块：暖米色，右下角提示符 -->
+  <rect x="88" y="98" width="22" height="14" rx="2" fill="#FAF9F5"/>
+</svg>

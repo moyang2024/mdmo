@@ -1,6 +1,13 @@
 {
-  "name": "@mdmo/vscode",
-  "version": "0.0.0",
+  "name": "mdmo",
+  "displayName": "mdmo · 本地 Markdown 预览",
+  "description": "自定义 WebView 预览 Markdown：与 Chrome 插件完全一致的渲染（代码高亮、KaTeX 公式、mermaid 图表、GBK 编码、图表全屏与缩放）",
+  "version": "0.1.0",
+  "publisher": "mdmo-dev",
+  "license": "MIT",
+  "icon": "icon.png",
+  "categories": ["Other", "Visualization"],
+  "keywords": ["markdown", "preview", "mermaid", "katex", "md"],
   "private": true,
   "activationEvents": [],
   "engines": { "vscode": "^1.85.0" },
@@ -8,13 +15,15 @@
   "scripts": {
     "build": "pnpm build:host && pnpm build:webview",
     "build:host": "node esbuild.mjs",
-    "build:webview": "vite build"
+    "build:webview": "vite build",
+    "package": "pnpm build && vsce package --allow-missing-repository --no-dependencies"
   },
   "dependencies": {
     "@mdmo/core": "workspace:*"
   },
   "devDependencies": {
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.3.0",
     "esbuild": "^0.28.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"

@@ -1,0 +1,9 @@
+# VSCode 扩展打包（vsce）排除清单：只带运行必需物
+src/**
+webview/**
+esbuild.mjs
+node_modules/**/.cache/**
+**/*.ts
+**/*.map
+.vscode/**
+.pnpm-store/**
