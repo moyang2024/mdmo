@@ -4,7 +4,7 @@
  * 固定流程（Global Constraints 逐字）：
  *   fetchFile（SW 代取字节）→ decodeText → renderMarkdown(src, { baseUrl: location.href })
  *   → 整文档替换 → hydrateMermaid(document.body, theme) → createTocPanel(toc) 挂 body 末尾
- *   → applyTheme(document, 'auto')
+ *   → mountAnnotate()（幂等单例重挂，墨迹跨重渲染保留）→ applyTheme(document, 'auto')
  * theme 由 matchMedia('prefers-color-scheme: dark') 判定 'light' | 'dark'。
  *
  * 失败路径（至少不白屏）：fetchFile 失败 / 回包形态异常 → console.warn 并降级为 DOM 文本
@@ -14,7 +14,7 @@
  * 点击委托：无需拦截——内部 md 链接 href 已被 core 改写为绝对 file:// URL（data-mdmo-href
  * 仅是原始 ref 标记），浏览器默认导航 → 页面重载 → 本脚本再次接管。
  */
-import { renderMarkdown, hydrateMermaid, decodeText, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams } from '@mdmo/core'
+import { renderMarkdown, hydrateMermaid, decodeText, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, mountAnnotate } from '@mdmo/core'
 
 // 消息协议（与 background.ts 逐字一致；Task 11 复用）
 // bytes 字节级直传依赖 manifest 的 "message_serialization":"structured_clone"（偏差见任务报告）。
@@ -124,6 +124,8 @@ async function takeover(): Promise<void> {
     console.warn('[mdmo] mermaid 水合失败', e),
   )
   document.body.appendChild(createTocPanel(rendered.toc))
+  // 批注层幂等重挂：整文档替换后节点随模块单例存活，重挂即恢复墨迹与会话态（spec 决策 12）
+  mountAnnotate()
   applyTheme(document, mode)
 }
 

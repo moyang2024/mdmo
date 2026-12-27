@@ -26,3 +26,4 @@ export function renderMarkdown(src: string, env?: RenderEnv): RenderResult {
 export { hydrateMermaid } from './mermaid'
 export { decodeText } from './decode'
 export { applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, openDiagramLightbox } from './shell'
+export { mountAnnotate } from './annotate'

@@ -548,3 +548,153 @@
 .mdmo-toc__item--h1 > a {
   font-weight: 600;
 }
+
+/* ============================== 批注模式 ============================== */
+/* 层级（spec 约束 5）：idle 墨迹 998 < TOC 999 < 灯箱 1000 < 激活墨迹 1001；
+   FAB 与工具条恒 1002。激活/工具态全是根节点 class，切换零行内样式。 */
+
+.mdmo-annotate-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 998;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.mdmo-annotate--active .mdmo-annotate-layer {
+  z-index: 1001;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.mdmo-annotate-svg {
+  display: block;
+  overflow: visible;
+}
+
+/* 画笔态笔画不吃事件（防旧墨吞起笔，Review Focus 3）；
+   仅激活+橡皮态放行笔画命中（capture 下命中走 elementFromPoint） */
+.mdmo-annotate-stroke {
+  pointer-events: none;
+}
+
+.mdmo-annotate--active.mdmo-annotate--eraser .mdmo-annotate-stroke {
+  pointer-events: stroke;
+}
+
+.mdmo-annotate-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 64px;
+  z-index: 1002;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--mdmo-border);
+  border-radius: 50%;
+  background: var(--mdmo-bg-alt);
+  color: var(--mdmo-fg);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.mdmo-annotate-fab:hover {
+  background: var(--mdmo-accent);
+  color: #fff;
+  border-color: var(--mdmo-accent);
+}
+
+.mdmo-annotate--active .mdmo-annotate-fab {
+  display: none;
+}
+
+/* 灯箱是全屏专注视图（1000），FAB 恒 1002 会浮在其上：灯箱打开期间隐藏入口，
+   与「灯箱自然盖住墨迹」（spec 约束 5）保持同一分层意图。零 JS 联动，纯 CSS。 */
+body:has(.mdmo-lightbox) .mdmo-annotate-fab {
+  display: none;
+}
+
+.mdmo-annotate-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1002;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--mdmo-border);
+  border-radius: var(--mdmo-radius);
+  background: var(--mdmo-bg-alt);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.mdmo-annotate--active .mdmo-annotate-bar {
+  display: flex;
+}
+
+.mdmo-annotate-bar button {
+  border: none;
+  background: transparent;
+  color: var(--mdmo-fg);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--mdmo-radius);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.mdmo-annotate-bar button:hover {
+  background: var(--mdmo-bg);
+}
+
+.mdmo-annotate-bar button[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 色点（背景色由 JS 内联 COLORS 常量，单源） */
+.mdmo-annotate-color span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: block;
+}
+
+/* 粗细点（::after 圆点，细 6px / 粗 10px） */
+.mdmo-annotate-width::after {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  background: var(--mdmo-fg);
+}
+
+.mdmo-annotate-width[data-width="0"]::after {
+  width: 6px;
+  height: 6px;
+}
+
+.mdmo-annotate-width[data-width="1"]::after {
+  width: 10px;
+  height: 10px;
+}
+
+/* 选中态外圈与橡皮激活态 */
+.mdmo-annotate-color[data-selected="true"],
+.mdmo-annotate-width[data-selected="true"] {
+  outline: 2px solid var(--mdmo-accent);
+  outline-offset: 1px;
+}
+
+.mdmo-annotate-tool[data-active="true"] {
+  background: var(--mdmo-accent);
+  color: #fff;
+}
