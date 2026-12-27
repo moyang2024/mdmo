@@ -51,3 +51,14 @@ chrome.runtime.onMessage.addListener((raw: unknown, _sender, sendResponse): bool
     .catch(() => {})
   return true
 })
+
+// 权限引导双通道之一：全新安装且「允许访问文件网址」未开启时，自动打开引导页。
+// （spike 实测：该开关关闭时 Chrome 不向 file:// 页面注入 content script。）
+// guide.html 由 vite 从 src/guide/index.html 构建；读取开关状态是只读调用，无任何写入类 API。
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason !== 'install') return
+  void chrome.extension.isAllowedFileSchemeAccess().then((allowed) => {
+    if (allowed) return
+    void chrome.tabs.create({ url: 'guide.html' })
+  })
+})

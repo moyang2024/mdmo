@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>mdmo</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        width: 300px;
+        background: #faf9f5;
+        color: #141413;
+        font:
+          14px/1.6 "Segoe UI",
+          "Microsoft YaHei",
+          system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 12px 16px 10px;
+        font-weight: 600;
+        border-bottom: 1px solid #e8e4da;
+      }
+      main {
+        padding: 12px 16px 16px;
+      }
+      #status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+      }
+      #status .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+      }
+      #status[data-state="ok"] .dot {
+        background: #4a7a43;
+      }
+      #status[data-state="no"] .dot {
+        background: #d97757;
+      }
+      #status .text {
+        font-size: 13px;
+        color: #55524c;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: #d97757;
+        color: #ffffff;
+        font-size: 13px;
+        padding: 8px 14px;
+        width: 100%;
+      }
+      button:hover {
+        filter: brightness(0.95);
+      }
+      .hint {
+        margin: 0;
+        font-size: 13px;
+        color: #4a7a43;
+      }
+    </style>
+  </head>
+  <body>
+    <header>mdmo · 本地 Markdown 预览</header>
+    <main>
+      <p id="status" data-state="no"><span class="dot"></span><span class="text">正在检测…</span></p>
+      <div id="actions"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

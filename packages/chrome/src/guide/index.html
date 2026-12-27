@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mdmo · 开启本地文件访问</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf9f5;
+        color: #141413;
+        font:
+          15px/1.7 "Segoe UI",
+          "Microsoft YaHei",
+          system-ui,
+          sans-serif;
+        display: flex;
+        justify-content: center;
+        padding: 48px 16px;
+      }
+      .card {
+        max-width: 560px;
+        width: 100%;
+        align-self: flex-start;
+        background: #ffffff;
+        border: 1px solid #e8e4da;
+        border-radius: 12px;
+        padding: 32px 36px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      .desc {
+        margin: 0 0 16px;
+        color: #55524c;
+      }
+      ol {
+        margin: 0 0 20px;
+        padding-left: 22px;
+      }
+      li {
+        margin: 6px 0;
+      }
+      code {
+        background: #f0eee6;
+        border-radius: 4px;
+        padding: 1px 6px;
+        font-family: Consolas, monospace;
+        font-size: 13px;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 14px;
+        padding: 9px 16px;
+        background: #d97757;
+        color: #ffffff;
+        margin-right: 10px;
+      }
+      button:hover {
+        filter: brightness(0.95);
+      }
+      button.ghost {
+        background: transparent;
+        color: #141413;
+        border-color: #d9d6ce;
+      }
+      #status {
+        margin: 16px 0 0;
+        font-size: 13px;
+        color: #55524c;
+      }
+      #status[data-state="ok"] {
+        color: #4a7a43;
+      }
+      .footer {
+        margin: 20px 0 0;
+        font-size: 13px;
+        color: #55524c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>mdmo · 开启本地文件访问</h1>
+      <p class="desc">Chrome 默认禁止扩展读取本地文件，mdmo 预览 .md 前需要你手动开启一个开关。只需四步：</p>
+      <ol>
+        <li>打开 <code>chrome://extensions</code></li>
+        <li>找到 <strong>mdmo</strong></li>
+        <li>进入「详情」</li>
+        <li>开启「允许访问文件网址」</li>
+      </ol>
+      <button id="open-extensions" type="button">一键打开 mdmo 的扩展详情页</button>
+      <button id="recheck" type="button" class="ghost">重新检测</button>
+      <p id="status" data-state="no">正在检测开关状态…</p>
+      <p class="footer">开启后，刷新已打开的 md 标签即可生效。</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
