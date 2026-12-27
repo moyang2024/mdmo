@@ -73,6 +73,50 @@ function syncUndo(): void {
   undoBtn?.toggleAttribute('disabled', undoStack.length === 0)
 }
 
+// ---- 灯箱墨迹会话（spec 决策 14：灯箱里画的，关灯箱即清，不留在文档上） ----
+let lightboxOpen = false
+let preLightboxStrokes: Set<Element> | null = null
+let lightboxObserver: MutationObserver | null = null
+
+/** 清除灯箱会话期间所画的笔画，并从撤销栈剔除引用它们的动作（防撤销复活幽灵墨迹）。 */
+function purgeLightboxInk(): void {
+  if (!svg || !preLightboxStrokes) return
+  const doomed = new Set<Element>()
+  for (const p of svg.querySelectorAll('.mdmo-annotate-stroke')) {
+    if (!preLightboxStrokes.has(p)) doomed.add(p)
+  }
+  if (doomed.size === 0) return
+  for (const p of doomed) p.remove()
+  undoStack = undoStack.filter(a => {
+    if (a.kind === 'add' || a.kind === 'erase') return !doomed.has(a.path)
+    const kept = a.paths.filter(p => !doomed.has(p))
+    if (kept.length === 0) return false
+    a.paths = kept
+    return true
+  })
+  syncUndo()
+}
+
+/** 灯箱开关状态同步（幂等）：开=快照现有墨迹；关=清除会话墨。灯箱由 shell 每次开关新建/移除。 */
+function syncLightboxState(): void {
+  const open = !!document.body?.querySelector('.mdmo-lightbox')
+  if (open && !lightboxOpen) {
+    lightboxOpen = true
+    preLightboxStrokes = new Set(svg?.querySelectorAll('.mdmo-annotate-stroke') ?? [])
+  } else if (!open && lightboxOpen) {
+    lightboxOpen = false
+    purgeLightboxInk()
+    preLightboxStrokes = null
+  }
+}
+
+/** 灯箱观察器：盯 body childList。必须随每次挂载重建——宿主整文档替换会换 body（同 RO 教训）。 */
+function watchLightbox(): void {
+  lightboxObserver?.disconnect()
+  lightboxObserver = new MutationObserver(syncLightboxState)
+  lightboxObserver.observe(document.body, { childList: true })
+}
+
 /** client 坐标 → 文档坐标（滚动补偿）。 */
 function docPos(e: MouseEvent): [number, number] {
   return [e.clientX + window.scrollX, e.clientY + window.scrollY]
@@ -262,10 +306,15 @@ function buildOnce(): void {
   syncSelection()
   syncUndo()
   wireDrawing()
-  // Esc 仅在激活态退出；监听挂 document 层——Chrome 整文档替换不换 document 对象，监听存活
+  // Esc 仅在激活态退出；监听挂 document 捕获阶段（灯箱的关灯箱 Esc 同为捕获但注册更晚）——
+  // 激活时 stopImmediatePropagation 保证「先退批注，再按 Esc 才关灯箱」。
+  // Chrome 整文档替换不换 document 对象，监听存活
   document.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && root?.classList.contains('mdmo-annotate--active')) setActive(false)
-  })
+    if (e.key === 'Escape' && root?.classList.contains('mdmo-annotate--active')) {
+      setActive(false)
+      e.stopImmediatePropagation()
+    }
+  }, true)
   window.addEventListener('resize', syncSize)
 }
 
@@ -279,5 +328,7 @@ export function mountAnnotate(host: ParentNode = document.body): HTMLElement {
   syncSize()
   watchDocumentResize() // 重挂即重新观察当前 body（宿主重渲染会换 body，旧目标已死）
   host.appendChild(root!)
+  watchLightbox() // 灯箱观察器同样随挂载重建
+  syncLightboxState() // 重挂后重同步：灯箱若已随宿主重渲染销毁，会话墨即清
   return root!
 }

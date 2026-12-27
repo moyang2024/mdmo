@@ -511,23 +511,50 @@
 }
 
 .mdmo-toc__toggle::before {
-  content: '▾';
+  content: '▸';
   color: var(--mdmo-accent);
   margin-right: 0.4em;
+  display: inline-block; /* transform 对 inline 元素无效，需块级化 */
+  transition: transform 0.2s ease;
 }
 
-.mdmo-toc--collapsed .mdmo-toc__toggle::before {
-  content: '▸';
+/* 展开态箭头旋转向下：换字符（▸↔▾）无法过渡，旋转本身即是动画 */
+.mdmo-toc:not(.mdmo-toc--collapsed) .mdmo-toc__toggle::before {
+  transform: rotate(90deg);
+}
+
+/* 高度过渡载体：grid 0fr↔1fr（0fr 行 + 子项 min-height:0 可平滑收合，display:none 不行）；
+   visibility 一并过渡——离散属性的标准玩法：收起时等高度收完才隐藏，展开时立即可见 */
+.mdmo-toc__list-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.25s ease,
+    visibility 0.25s;
+}
+
+.mdmo-toc:not(.mdmo-toc--collapsed) .mdmo-toc__list-wrap {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.mdmo-toc__list-wrap > .mdmo-toc__list {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mdmo-toc__toggle::before,
+  .mdmo-toc__list-wrap {
+    transition: none;
+  }
 }
 
 .mdmo-toc__list {
   margin: 0.3em 0 0;
   padding-left: 1em;
   list-style: none;
-}
-
-.mdmo-toc--collapsed .mdmo-toc__list {
-  display: none;
 }
 
 .mdmo-toc__item {
@@ -607,12 +634,6 @@
 }
 
 .mdmo-annotate--active .mdmo-annotate-fab {
-  display: none;
-}
-
-/* 灯箱是全屏专注视图（1000），FAB 恒 1002 会浮在其上：灯箱打开期间隐藏入口，
-   与「灯箱自然盖住墨迹」（spec 约束 5）保持同一分层意图。零 JS 联动，纯 CSS。 */
-body:has(.mdmo-lightbox) .mdmo-annotate-fab {
   display: none;
 }
 

@@ -230,3 +230,70 @@ describe('终审修复', () => {
     }
   })
 })
+
+// 模拟灯箱开关（shell.ts 每次开关新建/移除 .mdmo-lightbox，body 直挂）
+async function openLightbox(): Promise<HTMLDivElement> {
+  const overlay = document.createElement('div')
+  overlay.className = 'mdmo-lightbox'
+  document.body.appendChild(overlay)
+  await new Promise(r => setTimeout(r, 0)) // MutationObserver 微任务送达
+  return overlay
+}
+async function closeLightbox(overlay: HTMLElement): Promise<void> {
+  overlay.remove()
+  await new Promise(r => setTimeout(r, 0))
+}
+
+describe('灯箱墨迹会话（spec 决策 14：灯箱内所画，关灯箱即清）', () => {
+  it('灯箱前画的墨保留，灯箱里画的关灯箱即清，撤销栈不残留幽灵动作', async () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    drawStrokes(root, 2) // 灯箱前：A、B
+    const overlay = await openLightbox()
+    drawStrokes(root, 1) // 灯箱里：C
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(3)
+    await closeLightbox(overlay)
+    const left = root.querySelectorAll('path.mdmo-annotate-stroke')
+    expect(left).toHaveLength(2) // C 已清
+    click(root.querySelector('.mdmo-annotate-undo')!) // 只能动灯箱前的动作
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(1)
+    click(root.querySelector('.mdmo-annotate-undo')!)
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(0)
+    click(root.querySelector('.mdmo-annotate-undo')!) // 栈已空，C 永不复活
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(0)
+  })
+  it('批注激活时 Esc 只退批注，灯箱保留；再按才关灯箱', async () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    const overlay = await openLightbox()
+    // 模拟 shell 的灯箱 Esc（document 捕获，注册晚于批注监听器）
+    let closed = false
+    const lbClose = (): void => { closed = true; overlay.remove() }
+    document.addEventListener('keydown', lbClose, true)
+    try {
+      expect(root.classList.contains('mdmo-annotate--active')).toBe(true)
+      pressEsc()
+      expect(root.classList.contains('mdmo-annotate--active')).toBe(false)
+      expect(closed).toBe(false) // 第一次 Esc 不关灯箱
+      expect(overlay.isConnected).toBe(true)
+      pressEsc()
+      expect(closed).toBe(true) // 第二次才关
+    } finally {
+      document.removeEventListener('keydown', lbClose, true)
+    }
+  })
+  it('重挂后状态重同步：灯箱被宿主重渲染销毁时会话墨随之清（chrome 整文档替换场景）', async () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    drawStrokes(root, 2)
+    const overlay = await openLightbox()
+    drawStrokes(root, 1)
+    // 模拟宿主整文档替换：灯箱与文档一起没了（只留根节点重挂）
+    overlay.remove()
+    const newBody = document.createElement('body')
+    document.documentElement.replaceChild(newBody, document.body)
+    mountAnnotate()
+    await new Promise(r => setTimeout(r, 0))
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(2) // 灯箱会话墨 C 已清
+  })
+})
