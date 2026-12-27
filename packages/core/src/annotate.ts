@@ -60,7 +60,8 @@ function undo(): void {
 
 /** 清空：删全部笔画，作为单个撤销动作（spec 决策 7）。 */
 function clearAll(): void {
-  const paths = [...(svg?.querySelectorAll('.mdmo-annotate-stroke') ?? [])]
+  // 类名选择器已限定笔画元素；querySelectorAll 泛型不识别类名，这里显式收窄
+  const paths = [...(svg?.querySelectorAll('.mdmo-annotate-stroke') ?? [])] as SVGPathElement[]
   if (paths.length === 0) return
   for (const p of paths) p.remove()
   undoStack.push({ kind: 'clear', paths })

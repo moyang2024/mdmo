@@ -14,7 +14,7 @@
  * 绝对化 → .md/.markdown 结尾 → openMd；http/https → openExternal；均 preventDefault。
  * webview 里指向自身的默认导航必须拦下——导航走 = 整个前端被销毁。
  */
-import { renderMarkdown, hydrateMermaid, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams } from '@mdmo/core'
+import { renderMarkdown, hydrateMermaid, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, mountAnnotate } from '@mdmo/core'
 import type { HostToWebview, WebviewToHost } from '../../src/protocol'
 
 // webview 内全局函数（VSCode 注入），TS 需 declare
@@ -115,6 +115,8 @@ function render(msg: Extract<HostToWebview, { type: 'update' }>): void {
   // 每次渲染重建 TOC 面板（旧面板随文档内容作废）
   document.querySelector('.mdmo-toc')?.remove()
   document.body.appendChild(createTocPanel(toc))
+  // 批注层幂等重挂：编辑重渲染/换主题不掉墨迹、不丢会话（spec 决策 10/12）
+  mountAnnotate()
 
   applyTheme(document, msg.theme)
 
