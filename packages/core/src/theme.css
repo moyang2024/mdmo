@@ -610,6 +610,12 @@
   display: none;
 }
 
+/* 灯箱是全屏专注视图（1000），FAB 恒 1002 会浮在其上：灯箱打开期间隐藏入口，
+   与「灯箱自然盖住墨迹」（spec 约束 5）保持同一分层意图。零 JS 联动，纯 CSS。 */
+body:has(.mdmo-lightbox) .mdmo-annotate-fab {
+  display: none;
+}
+
 .mdmo-annotate-bar {
   position: fixed;
   left: 50%;
