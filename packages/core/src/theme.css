@@ -438,12 +438,14 @@
   }
 }
 
-/* 边线标签（是/否/条件文字）：底色块 + 内边距——线从文字下方走，文字有呼吸空隙
-   （edgeLabelBackground 主题变量填充标签 rect；padding 会被 mermaid 测量计入框尺寸） */
-.mdmo .mermaid .edgeLabel div,
-.mdmo .mermaid .edgeLabel span,
-.mdmo .mermaid .edgeLabel p,
-.mdmo .mermaid .labelBkg div {
+/* 边线标签（是/否/条件文字）：底色块 + 内边距——线从文字下方走，文字有呼吸空隙。
+   选择器刻意全局（不带 .mdmo .mermaid 前缀）：mermaid 给标签框定尺寸发生在它的
+   测量环节，测量用的临时元素不在 .mdmo 作用域内——padding 必须在测量时就生效，
+   框才会把左右留白算进去（edgeLabelBackground 主题变量填充标签 rect） */
+.edgeLabel div,
+.edgeLabel span,
+.edgeLabel p,
+.labelBkg div {
   padding: 2px 7px;
 }
 
