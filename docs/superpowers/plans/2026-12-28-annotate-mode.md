@@ -311,8 +311,11 @@ describe('橡皮与撤销', () => {
 | T8 灯箱盖住墨迹+入口隐藏 | ✅ | 灯箱 1000 / 墨迹 998 / fabHidden:true（t8-lightbox-over-ink.png） |
 | T9 刷新即清 | ✅ | reload 后 0 笔、入口在、未激活 |
 | T10 反目标复核 | ✅ | annotate.ts 无 storage/localStorage/indexedDB 命中；manifest 相对基点 diff 为空 |
+| T11 文档底部画笔落墨+接管（终审 I-1 修复证明） | ✅ | 滚到页尾激活态画笔落墨（paths+1）、elementFromPoint 命中 layer、layerH 收敛=docH=5884 |
 
 验证中修复：灯箱打开时 FAB 恒 1002 浮在灯箱上（截图目检发现）→ `body:has(.mdmo-lightbox)` 纯 CSS 隐藏，spec 约束 5 已同步补订。
+
+**终审后修复轮（2026-12-28，commit 8e88ac3）**：终审 I-1（覆盖层尺寸在水合增高后失同步，旧高度以下画笔死区）——`syncSize` 增 ResizeObserver 通道，且 `mountAnnotate` 每次重挂重新观察当前 body（Chrome 整文档替换换 body，旧观察目标失效；探针实测定位）；终审 M-1 升格修复（spec 明文要求按钮 title）——9 个按钮补齐。单元 103/103、三包构建+tsc 绿、CDP 11/11（T11 为 I-1 修复证明，RED→GREEN）。
 
 注：Chrome 137+ 忽略 `--load-extension`（品牌版与 CfT 皆然），改用 `--enable-unsafe-extension-debugging` + CDP `Extensions.loadUnpacked`——后续验收沿用此通道。
 
