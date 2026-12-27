@@ -2,7 +2,8 @@
 
 在浏览器和 VSCode 里获得**完全一致**的高质量 Markdown 渲染——两个宿主共享同一个渲染内核（`packages/core`），一份解析逻辑 + 一套样式。
 
-![预览示例](samples/full.md)
+![预览示例](store/screenshots/chrome-light-fullmd.png)
+*上图为 [samples/full.md](samples/full.md) 在 Chrome 中的渲染效果（暗色主题见 [store/screenshots/chrome-dark-mermaid.png](store/screenshots/chrome-dark-mermaid.png)）*
 
 ## 特性
 

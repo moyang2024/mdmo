@@ -86,6 +86,23 @@
         font-size: 13px;
         color: #55524c;
       }
+      .extra {
+        margin: 18px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid #e3dfd3;
+      }
+      .extra h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .extra ol {
+        margin: 0;
+        padding-left: 1.4em;
+      }
+      .extra .desc {
+        font-size: 13px;
+        color: #55524c;
+      }
     </style>
   </head>
   <body>
@@ -102,6 +119,17 @@
       <button id="recheck" type="button" class="ghost">重新检测</button>
       <p id="status" data-state="no">正在检测开关状态…</p>
       <p class="footer">开启后，刷新已打开的 md 标签即可生效。</p>
+
+      <section class="extra">
+        <h2>进阶：让双击 .md 直接用浏览器打开</h2>
+        <ol>
+          <li>右键任意 <code>.md</code> 文件</li>
+          <li>「打开方式」→「选择其他应用」</li>
+          <li>选择 <strong>Google Chrome</strong></li>
+          <li>勾选「始终使用此应用打开 .md 文件」→ 确定</li>
+        </ol>
+        <p class="desc"><code>.markdown</code> 文件同理再设置一次。之后在资源管理器双击即直接进入渲染页面。</p>
+      </section>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

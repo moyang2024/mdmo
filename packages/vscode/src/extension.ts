@@ -150,13 +150,12 @@ function resolveAssets(entry: PanelEntry, refs: string[]): void {
 
 // ---- webview → 宿主（openMd / openExternal）----
 
-// openMd.path 是文件系统绝对路径（正斜杠，webview 侧已解码）：vscode.open 后执行
-// mdmo.openPreview（带 uri 参数直达本命令，不依赖「打开后哪个编辑器是 active」的时序）
+// openMd.path 是文件系统绝对路径（正斜杠，webview 侧已解码）：经 vscode.openWith 直达
+// 本扩展编辑器（与「设为默认」后的双击行为一致），已打开时则聚焦现有面板
 async function openMd(fsPath: string): Promise<void> {
   if (typeof fsPath !== 'string' || fsPath.length === 0) return
   const uri = vscode.Uri.file(fsPath)
-  await vscode.commands.executeCommand('vscode.open', uri)
-  await vscode.commands.executeCommand('mdmo.openPreview', uri)
+  await vscode.commands.executeCommand('vscode.openWith', uri, 'mdmo.preview')
 }
 
 // 宿主侧同样只放行 http/https（webview 已有一道判定，此处双保险）
@@ -171,29 +170,21 @@ async function openExternal(url: string): Promise<void> {
   await vscode.env.openExternal(uri)
 }
 
-// ---- 面板生命周期 ----
+// ---- 面板生命周期（CustomReadonlyEditorProvider）----
 
-function openPanel(context: vscode.ExtensionContext, docUri: vscode.Uri): void {
+// provider 面板接线：注册表/消息协议/HTML 与原 openPanel 相同，只是面板由 VSCode 创建——
+// 这是成为 .md「默认打开方式」的正式通道（workbench.editorAssociations / 「打开方式」均指向
+// viewType mdmo.preview）。localResourceRoots 仍须在 html 之前挂到 panel.webview.options。
+function wirePanel(context: vscode.ExtensionContext, docUri: vscode.Uri, panel: vscode.WebviewPanel): void {
   const key = docUri.toString()
-  const existing = panels.get(key)
-  if (existing) {
-    existing.panel.reveal(vscode.ViewColumn.Beside, true)
-    return
+  panel.title = `墨阳 Markdown：${basename(docUri.fsPath)}`
+  panel.webview.options = {
+    enableScripts: true,
+    // localResourceRoots 面板创建时固定：文档所在目录必须显式授权——VSCode 默认只放行
+    // 白名单子树，缺省白名单不含文档目录时 asWebviewUri(文档旁图片) 的请求一律拒载（403）。
+    // 文档目录在创建时已定（同一文档后续不变），无需动态更新；media/webview 供壳的 js/css/字体。
+    localResourceRoots: [vscode.Uri.file(dirname(docUri.fsPath)), vscode.Uri.joinPath(context.extensionUri, 'media', 'webview')],
   }
-
-  const panel = vscode.window.createWebviewPanel(
-    'mdmoPreview',
-    `mdmo 预览：${basename(docUri.fsPath)}`,
-    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-    {
-      enableScripts: true,
-      retainContextWhenHidden: true,
-      // localResourceRoots 面板创建时固定：文档所在目录必须显式授权——VSCode 默认只放行
-      // 白名单子树，缺省白名单不含文档目录时 asWebviewUri(文档旁图片) 的请求一律拒载（403）。
-      // 文档目录在创建时已定（同一文档后续不变），无需动态更新；media/webview 供壳的 js/css/字体。
-      localResourceRoots: [vscode.Uri.file(dirname(docUri.fsPath)), vscode.Uri.joinPath(context.extensionUri, 'media', 'webview')],
-    },
-  )
   const entry: PanelEntry = { panel, docUri, timer: undefined }
   panels.set(key, entry)
 
@@ -220,23 +211,46 @@ function openPanel(context: vscode.ExtensionContext, docUri: vscode.Uri): void {
   panel.webview.html = buildHtml(panel.webview, context.extensionUri)
 }
 
+// 只读自定义编辑器：预览不承载编辑——改源码走「打开方式 → 文本编辑器」，
+// onDidChangeTextDocument 仍会对同一 uri 联动刷新本预览
+class MdmoPreviewProvider implements vscode.CustomReadonlyEditorProvider<vscode.CustomDocument> {
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  openCustomDocument(uri: vscode.Uri): vscode.CustomDocument {
+    return { uri, dispose: () => {} }
+  }
+
+  resolveCustomEditor(document: vscode.CustomDocument, panel: vscode.WebviewPanel, _token: vscode.CancellationToken): void {
+    wirePanel(this.context, document.uri, panel)
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
-  // mdmo.openPreview：命令面板无参（取当前活动编辑器）；editor/title 菜单与 openMd 带 Uri 入参
+  // mdmo.openPreview：命令面板无参（取当前活动编辑器）；editor/title 菜单与 openMd 带 Uri 入参。
+  // 入口统一走 vscode.openWith（自定义编辑器正式通道），不再自行 createWebviewPanel
   const openPreview = (arg?: unknown): void => {
     const uri = arg instanceof vscode.Uri ? arg : vscode.window.activeTextEditor?.document.uri
     if (!uri) {
       vscode.window.showInformationMessage('mdmo 预览：请先打开一个 Markdown 文件')
       return
     }
-    try {
-      openPanel(context, uri)
-    } catch (e) {
-      vscode.window.showErrorMessage(`mdmo 预览打开失败：${e instanceof Error ? e.message : String(e)}`)
-    }
+    void vscode.commands.executeCommand('vscode.openWith', uri, 'mdmo.preview')
   }
 
   context.subscriptions.push(
     vscode.commands.registerCommand('mdmo.openPreview', openPreview),
+
+    // 自定义编辑器注册：priority "default"（contributes 内）使本预览成为 *.md/.markdown
+    // 的默认打开方式；supportsMultipleEditorsPerDocument:false 保证同文档复用同一编辑器实例，
+    // 与按 URI 键控的注册表一一对应
+    vscode.window.registerCustomEditorProvider(
+      'mdmo.preview',
+      new MdmoPreviewProvider(context),
+      {
+        webviewOptions: { retainContextWhenHidden: true, enableFindWidget: true },
+        supportsMultipleEditorsPerDocument: false,
+      },
+    ),
 
     // 编辑去抖：只推本 doc（注册表按 URI 命中即过滤）；300ms 合并连续输入
     vscode.workspace.onDidChangeTextDocument((e) => {

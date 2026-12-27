@@ -82,7 +82,8 @@ function applyAssetLinkRules(md: MarkdownIt): void {
     return content.replace(IMG_SRC_RE, (match, dq?: string, sq?: string) => {
       const ref = dq !== undefined ? dq : (sq !== undefined ? sq : '')
       const quote = dq !== undefined ? '"' : "'"
-      const resolved = env?.resolveAssetPath?.(ref, baseUrl) ?? safeUrl(ref, baseUrl)
+      const hook = env?.resolveAssetPath
+      const resolved = (hook && baseUrl !== undefined ? hook(ref, baseUrl) : undefined) ?? safeUrl(ref, baseUrl)
       // 匹配串尾部恰为 引号+ref+引号（ref 不含其自身引号），保留前缀只换尾部
       return match.slice(0, match.length - ref.length - 2) + quote + md.utils.escapeHtml(resolved) + quote
     })

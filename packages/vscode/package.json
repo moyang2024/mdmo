@@ -30,7 +30,19 @@
   },
   "contributes": {
     "commands": [{ "command": "mdmo.openPreview", "title": "mdmo: 打开预览", "category": "mdmo" }],
-    "menus": { "editor/title": [{ "command": "mdmo.openPreview", "when": "resourceLangId == markdown" }] },
+    "customEditors": [
+      {
+        "viewType": "mdmo.preview",
+        "displayName": "墨阳 Markdown 预览",
+        "selector": [{ "filenamePattern": "*.md" }, { "filenamePattern": "*.markdown" }],
+        "priority": "default"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "vscode.openWith", "args": [{ "viewId": "mdmo.preview" }], "when": "resourceLangId == markdown", "group": "navigation" }
+      ]
+    },
     "configuration": {
       "title": "mdmo",
       "properties": {
