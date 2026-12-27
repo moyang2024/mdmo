@@ -1,4 +1,4 @@
-# 墨阳 · Markdown v1.0.2
+# 墨阳 · Markdown v1.0.3
 
 首个公开发布版本。mdmo 在浏览器和 VSCode 里提供**完全一致**的高质量 Markdown 渲染——两个宿主共享同一个渲染内核，一份解析逻辑 + 一套样式。
 
@@ -25,7 +25,7 @@
 **VSCode 插件**：
 
 - VSCode 扩展市场搜「mdmo」直接安装（或 `code --install-extension moyang.mdmo`）
-- 或下载本 Release 附件 `mdmo-vscode-v1.0.2.vsix` → VSCode「从 VSIX 安装…」
+- 或下载本 Release 附件 `mdmo-vscode-v1.0.3.vsix` → VSCode「从 VSIX 安装…」
 - 或从源码构建：`pnpm install && pnpm --filter mdmo package`
 
 打开任意 Markdown 文件 → 编辑器标题栏按钮或 `Ctrl+Shift+P` → 「mdmo: 打开预览」
@@ -38,8 +38,8 @@ mdmo 不收集、不上传任何数据。文件内容只在你的设备本地解
 
 | 文件 | 说明 |
 |---|---|
-| `mdmo-chrome-v1.0.2.zip` | Chrome 扩展（MV3），供「加载已解压的扩展程序」或商店上传 |
-| `mdmo-vscode-v1.0.2.vsix` | VSCode 插件安装包 |
+| `mdmo-chrome-v1.0.3.zip` | Chrome 扩展（MV3），供「加载已解压的扩展程序」或商店上传 |
+| `mdmo-vscode-v1.0.3.vsix` | VSCode 插件安装包 |
 
 ## ✦ 致谢
 
