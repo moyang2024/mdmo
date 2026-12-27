@@ -14,7 +14,7 @@
  * 点击委托：无需拦截——内部 md 链接 href 已被 core 改写为绝对 file:// URL（data-mdmo-href
  * 仅是原始 ref 标记），浏览器默认导航 → 页面重载 → 本脚本再次接管。
  */
-import { renderMarkdown, hydrateMermaid, decodeText, applyTheme, createTocPanel } from '@mdmo/core'
+import { renderMarkdown, hydrateMermaid, decodeText, applyTheme, createTocPanel, enhanceCodeBlocks } from '@mdmo/core'
 
 // 消息协议（与 background.ts 逐字一致；Task 11 复用）
 // bytes 字节级直传依赖 manifest 的 "message_serialization":"structured_clone"（偏差见任务报告）。
@@ -104,6 +104,7 @@ async function takeover(): Promise<void> {
 
   // 顺序钉死：替换 → mermaid → TOC → 主题。mermaid 异步水合不阻塞后续（SVG 就绪即换占位）
   const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
+  enhanceCodeBlocks(document.body)
   hydrateMermaid(document.body, prefersDark ? 'dark' : 'light').catch((e: unknown) =>
     console.warn('[mdmo] mermaid 水合失败', e),
   )

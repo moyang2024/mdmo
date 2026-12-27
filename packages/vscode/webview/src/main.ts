@@ -14,7 +14,7 @@
  * 绝对化 → .md/.markdown 结尾 → openMd；http/https → openExternal；均 preventDefault。
  * webview 里指向自身的默认导航必须拦下——导航走 = 整个前端被销毁。
  */
-import { renderMarkdown, hydrateMermaid, applyTheme, createTocPanel } from '@mdmo/core'
+import { renderMarkdown, hydrateMermaid, applyTheme, createTocPanel, enhanceCodeBlocks } from '@mdmo/core'
 import type { HostToWebview, WebviewToHost } from '../../src/protocol'
 
 // webview 内全局函数（VSCode 注入），TS 需 declare
@@ -105,6 +105,7 @@ function render(msg: Extract<HostToWebview, { type: 'update' }>): void {
   }
 
   root.innerHTML = html
+  enhanceCodeBlocks(root)
 
   // mermaid 异步水合不阻塞后续（SVG 就绪即换占位），失败仅告警不白屏（同 chrome）
   void hydrateMermaid(root, msg.theme).catch((e: unknown) => console.warn('[mdmo] mermaid 水合失败', e))

@@ -74,3 +74,74 @@ export function createTocPanel(toc: readonly TocItem[]): HTMLElement {
   nav.appendChild(list)
   return nav
 }
+
+// 代码块增强（终审后跟进）：给 pre.mdmo-code 包头部条——语言标签（来自 language-xxx class，
+// 无语言标 text）+ 复制按钮。渲染 HTML 保持纯净（快照与消毒面不动），交互在宿主把 DOM
+// 插入页面后由本函数补齐；幂等（closest 守卫），重复调用不重复包裹。
+export function enhanceCodeBlocks(root: ParentNode): void {
+  const pres = root.querySelectorAll('pre.mdmo-code')
+  for (const pre of Array.from(pres)) {
+    if (pre.closest('.mdmo-code-block')) continue
+    const code = pre.querySelector('code')
+    const langMatch = /language-([\w+#.-]+)/.exec(code?.className ?? '')
+    const lang = langMatch ? langMatch[1] : 'text'
+
+    const bar = document.createElement('div')
+    bar.className = 'mdmo-code__bar'
+    const label = document.createElement('span')
+    label.className = 'mdmo-code__lang'
+    label.textContent = lang
+    const copy = document.createElement('button')
+    copy.type = 'button'
+    copy.className = 'mdmo-code__copy'
+    copy.textContent = '复制'
+    copy.addEventListener('click', () => {
+      // code 文本自带末尾换行（markdown-it 块级输出），复制时去掉
+      void copyText((code?.textContent ?? '').replace(/\n$/, ''), copy)
+    })
+    bar.append(label, copy)
+
+    const block = document.createElement('figure')
+    block.className = 'mdmo-code-block'
+    pre.replaceWith(block)
+    block.append(bar, pre)
+  }
+}
+
+// Clipboard API 优先（安全上下文 + 用户手势）；不可用或失败降级隐藏 textarea + execCommand
+async function copyText(text: string, button: HTMLButtonElement): Promise<void> {
+  try {
+    const clip = (globalThis as { navigator?: { clipboard?: { writeText?: (t: string) => Promise<void> } } }).navigator
+      ?.clipboard
+    if (clip?.writeText) {
+      await clip.writeText(text)
+    } else {
+      legacyCopy(text)
+    }
+    button.textContent = '已复制'
+  } catch {
+    try {
+      legacyCopy(text)
+      button.textContent = '已复制'
+    } catch {
+      button.textContent = '复制失败'
+    }
+  }
+  setTimeout(() => {
+    button.textContent = '复制'
+  }, 1500)
+}
+
+function legacyCopy(text: string): void {
+  const ta = document.createElement('textarea')
+  ta.className = 'mdmo-copy-fallback'
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  const ok = document.execCommand('copy')
+  ta.remove()
+  if (!ok) throw new Error('execCommand copy failed')
+}

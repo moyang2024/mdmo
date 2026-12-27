@@ -7,6 +7,56 @@
  * token 不随主题切换（底色恒深），故用固定色值而非 CSS 变量。
  */
 
+/* 代码块增强壳（enhanceCodeBlocks 生成）：figure 包裹 + 头部条（语言标签 + 复制按钮）。
+   pre 被包进 figure 后 margin 归 figure，pre 自身上下边距清零、顶部圆角并入条。 */
+.mdmo-code-block {
+  margin: 1em 0;
+  overflow: hidden;
+  background: var(--mdmo-code-bg, #1F1D1A);
+  border: 1px solid rgba(240, 238, 230, 0.08);
+  border-radius: 8px;
+}
+
+.mdmo-code-block > pre.mdmo-code {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.mdmo-code__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35em 0.9em;
+  background: rgb(255 255 255 / 0.05);
+  border-bottom: 1px solid rgb(240 238 230 / 0.08);
+  font-family: var(--mdmo-font-mono, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: 0.75em;
+  user-select: none;
+}
+
+.mdmo-code__lang {
+  color: rgb(240 238 230 / 0.55);
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+}
+
+.mdmo-code__copy {
+  font: inherit;
+  color: rgb(240 238 230 / 0.7);
+  background: transparent;
+  border: 1px solid rgb(240 238 230 / 0.18);
+  border-radius: 5px;
+  padding: 0.15em 0.7em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.mdmo-code__copy:hover {
+  color: #E08B6D;
+  border-color: #E08B6D;
+}
+
 pre.mdmo-code {
   margin: 1em 0;
   padding: 0.9em 1.1em;

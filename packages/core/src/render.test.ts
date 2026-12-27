@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect, vi } from 'vitest'
 import DOMPurify from 'dompurify'
-import { renderMarkdown, applyTheme, createTocPanel, decodeText } from './index'
+import { renderMarkdown, applyTheme, createTocPanel, decodeText, enhanceCodeBlocks } from './index'
 import { createMd } from './markdown'
 import type { TocItem } from './toc'
 
@@ -182,5 +182,43 @@ describe('shell：createTocPanel', () => {
     const panel = createTocPanel([])
     expect(panel.tagName).toBe('NAV')
     expect(panel.querySelectorAll('a')).toHaveLength(0)
+  })
+})
+
+describe('shell：enhanceCodeBlocks（代码块语言标签 + 复制按钮）', () => {
+  it('为每个代码块加头部条：语言标签来自 language-xxx class，无语言标 text；重复调用幂等', () => {
+    const { html } = renderMarkdown('```js\nconst a = 1\n```\n\n```\nplain\n```')
+    const root = document.createElement('div')
+    root.innerHTML = html
+    enhanceCodeBlocks(root)
+    expect(root.querySelectorAll('.mdmo-code-block')).toHaveLength(2)
+    expect([...root.querySelectorAll('.mdmo-code__lang')].map(e => e.textContent)).toEqual(['js', 'text'])
+    enhanceCodeBlocks(root)
+    expect(root.querySelectorAll('.mdmo-code-block')).toHaveLength(2)
+  })
+
+  it('点击复制按钮把代码文本写入剪贴板（去掉末尾换行）', async () => {
+    const { html } = renderMarkdown('```js\nconst a = 1\n```')
+    const root = document.createElement('div')
+    root.innerHTML = html
+    enhanceCodeBlocks(root)
+    const writeText = vi.fn(async () => undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    ;(root.querySelector('.mdmo-code__copy') as HTMLButtonElement).click()
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('const a = 1'))
+  })
+
+  it('无 Clipboard API 时降级 execCommand：不抛错、辅助节点清理', () => {
+    const { html } = renderMarkdown('```\nplain text\n```')
+    const root = document.createElement('div')
+    root.innerHTML = html
+    document.body.appendChild(root)
+    enhanceCodeBlocks(root)
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    document.execCommand = vi.fn(() => true) as unknown as typeof document.execCommand
+    expect(() => (root.querySelector('.mdmo-code__copy') as HTMLButtonElement).click()).not.toThrow()
+    expect(document.execCommand).toHaveBeenCalledWith('copy')
+    expect(document.querySelectorAll('.mdmo-copy-fallback')).toHaveLength(0)
+    root.remove()
   })
 })
