@@ -274,18 +274,19 @@
 }
 
 /* —— mermaid 占位与成图 —— */
+/* useMaxWidth 关闭（mermaid.ts）：成图保持自然尺寸，容器横向滚动——
+   复杂大图在窄容器里保持可读，而不是缩成一团（终审后跟进） */
 
 .mdmo pre.mermaid {
-  display: flex;
-  justify-content: center;
+  display: block;
   background: transparent;
   padding: 0.5em 0;
   overflow-x: auto;
 }
 
 .mdmo pre.mermaid svg {
-  max-width: 100%;
-  height: auto;
+  display: block;
+  margin: 0 auto;
 }
 
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
