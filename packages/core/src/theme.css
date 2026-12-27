@@ -290,22 +290,26 @@
 }
 
 /* 立体感：节点/参与者/备注投影悬浮（终审后跟进·视觉打磨第二批） */
-.mdmo .mermaid .node rect,
-.mdmo .mermaid .node circle,
-.mdmo .mermaid .node ellipse,
-.mdmo .mermaid .node polygon,
+.mdmo .mermaid .node,
 .mdmo .mermaid .actor,
 .mdmo .mermaid .note {
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.28));
 }
 
-/* 悬停微抬升：正文中浏览图表时的空间反馈 */
-.mdmo .mermaid .node {
-  transition: transform 0.15s ease;
+/* 悬停亮度反馈：刻意不改几何位置——transform 抬升会让指针压在节点边缘时
+   hover↔unhover 振荡（节点移出指针又落回），表现为频繁闪烁 */
+.mdmo .mermaid .node rect,
+.mdmo .mermaid .node circle,
+.mdmo .mermaid .node ellipse,
+.mdmo .mermaid .node polygon {
+  transition: filter 0.15s ease;
 }
 
-.mdmo .mermaid .node:hover {
-  transform: translateY(-2px);
+.mdmo .mermaid .node:hover rect,
+.mdmo .mermaid .node:hover circle,
+.mdmo .mermaid .node:hover ellipse,
+.mdmo .mermaid .node:hover polygon {
+  filter: brightness(1.12);
 }
 
 /* 粒子流动动画：连线虚线滚动（流动感） */
@@ -327,12 +331,11 @@
     stroke-dasharray: none;
   }
 
-  .mdmo .mermaid .node {
+  .mdmo .mermaid .node rect,
+  .mdmo .mermaid .node circle,
+  .mdmo .mermaid .node ellipse,
+  .mdmo .mermaid .node polygon {
     transition: none;
-  }
-
-  .mdmo .mermaid .node:hover {
-    transform: none;
   }
 }
 
