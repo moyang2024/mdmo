@@ -20,7 +20,7 @@ mdmo 是本地 Markdown 文件渲染器：用户在浏览器中打开本地磁�
 
 ## 隐私政策
 
-见仓库 `store/privacy-policy.md`（上架时托管为公开 URL 后填入 listing）。
+https://github.com/moyang2024/mdmo/blob/main/store/privacy-policy.md
 
 ## 单一用途声明
 
