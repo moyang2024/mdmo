@@ -89,8 +89,11 @@ function buildHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
 
 // ---- 宿主 → webview ----
 
-// VSCode 主题 → 协议二值：HighContrast 归暗、HighContrastLight 归明
+// 预览主题解析：设置项 mdmo.theme（auto/light/dark）；auto 跟随 VSCode 主题
+// （HighContrast 归暗、HighContrastLight 归明），light/dark 为手动锁定
 function themeNow(): 'light' | 'dark' {
+  const configured = vscode.workspace.getConfiguration('mdmo').get<string>('theme', 'auto')
+  if (configured === 'light' || configured === 'dark') return configured
   const kind = vscode.window.activeColorTheme.kind
   return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? 'light' : 'dark'
 }
@@ -247,8 +250,15 @@ export function activate(context: vscode.ExtensionContext): void {
       }, DEBOUNCE_MS)
     }),
 
-    // 主题广播：协议无独立 theme 消息，按「update 即全量状态」重推所有面板
+    // 主题广播：协议无独立 theme 消息，按「update 即全量状态」重推所有面板——
+    // mermaid 配色是水合时按主题烧进 SVG 的，全量重渲才能跟随（applyTheme 只翻 CSS 变量）
     vscode.window.onDidChangeActiveColorTheme(() => {
+      for (const entry of panels.values()) postUpdate(entry)
+    }),
+
+    // 手动主题设置：mdmo.theme（auto/light/dark）变更时同样全量重推
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration('mdmo.theme')) return
       for (const entry of panels.values()) postUpdate(entry)
     }),
   )

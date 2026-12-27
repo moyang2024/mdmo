@@ -21,6 +21,18 @@
   },
   "contributes": {
     "commands": [{ "command": "mdmo.openPreview", "title": "mdmo: 打开预览", "category": "mdmo" }],
-    "menus": { "editor/title": [{ "command": "mdmo.openPreview", "when": "resourceLangId == markdown" }] }
+    "menus": { "editor/title": [{ "command": "mdmo.openPreview", "when": "resourceLangId == markdown" }] },
+    "configuration": {
+      "title": "mdmo",
+      "properties": {
+        "mdmo.theme": {
+          "type": "string",
+          "enum": ["auto", "light", "dark"],
+          "enumDescriptions": ["跟随 VSCode 主题", "强制浅色", "强制深色"],
+          "default": "auto",
+          "description": "预览主题：跟随 VSCode 主题 / 强制浅色 / 强制深色"
+        }
+      }
+    }
   }
 }
