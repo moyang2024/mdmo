@@ -48,13 +48,14 @@
       },
       {
         "command": "vscode.openWith",
-        "title": "墨阳 Markdown 预览"
+        "title": "用墨阳预览打开",
+        "icon": "$(open-preview)"
       }
     ],
     "customEditors": [
       {
         "viewType": "mdmo.preview",
-        "displayName": "墨阳 Markdown 预览",
+        "displayName": "墨阳预览",
         "selector": [
           {
             "filenamePattern": "*.md"
