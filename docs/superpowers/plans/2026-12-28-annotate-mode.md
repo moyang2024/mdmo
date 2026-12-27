@@ -297,4 +297,29 @@ describe('橡皮与撤销', () => {
 
 ## 验证记录
 
-（Task 7 执行后回填）
+日期：2026-12-28 · Chrome for Testing 159.0.8154.112（@puppeteer/browsers 下载）+ CDP 自动化 · 夹具 samples/full.md
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| T1 入口唯一 | ✅ | `.mdmo-annotate-fab` 全文档 1 个 |
+| T2 进入激活态 | ✅ | active class + 工具条 flex + FAB 隐藏 + layer pointer-events:auto |
+| T3 画笔两笔 | ✅ | 2 path，首笔 #E5484D（t3-strokes.png） |
+| T4 滚动墨迹跟随 | ✅ | 滚轮 600px，墨迹位移 600.0px（Δ<3px 判据） |
+| T5 切主题会话保持+墨迹保留 | ✅ | 暗色 rgb(20,20,19) 下 active 保持、2 笔保留、工具条 flex（t5-dark-session.png） |
+| T6 激活态拦截链接点击 | ✅ | 真实命中点击内部链接，URL 未变 |
+| T7 Esc 退出+交互恢复+墨迹保留 | ✅ | 退出后 TOC 可点开收，2 笔仍在 |
+| T8 灯箱盖住墨迹+入口隐藏 | ✅ | 灯箱 1000 / 墨迹 998 / fabHidden:true（t8-lightbox-over-ink.png） |
+| T9 刷新即清 | ✅ | reload 后 0 笔、入口在、未激活 |
+| T10 反目标复核 | ✅ | annotate.ts 无 storage/localStorage/indexedDB 命中；manifest 相对基点 diff 为空 |
+
+验证中修复：灯箱打开时 FAB 恒 1002 浮在灯箱上（截图目检发现）→ `body:has(.mdmo-lightbox)` 纯 CSS 隐藏，spec 约束 5 已同步补订。
+
+注：Chrome 137+ 忽略 `--load-extension`（品牌版与 CfT 皆然），改用 `--enable-unsafe-extension-debugging` + CDP `Extensions.loadUnpacked`——后续验收沿用此通道。
+
+**VSCode（F5）手测清单（用户执行，spec 验收 3）**：
+1. 预览 .md → 右下角 ✎ 圆钮出现，点它进批注，工具条浮现
+2. 画笔圈画 → 圈痕随滚动移动；换颜色/粗细生效
+3. 橡皮擦除整条 → 撤销恢复；清空 → 撤销恢复
+4. 编辑源文件（~300ms 重渲染）→ 工具条仍在、墨迹仍在（会话保持）
+5. 切编辑器明暗主题 → 工具条跟随；Esc / 退出 → 恢复交互
+6. 关闭预览重开 → 墨迹消失（零残留）
