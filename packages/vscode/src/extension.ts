@@ -177,7 +177,8 @@ async function openExternal(url: string): Promise<void> {
 // viewType mdmo.preview）。localResourceRoots 仍须在 html 之前挂到 panel.webview.options。
 function wirePanel(context: vscode.ExtensionContext, docUri: vscode.Uri, panel: vscode.WebviewPanel): void {
   const key = docUri.toString()
-  panel.title = `墨阳 Markdown：${basename(docUri.fsPath)}`
+  // 标签页只显示文件名（与普通编辑器标签一致）；编辑器身份由 displayName 在「打开方式」里表达
+  panel.title = basename(docUri.fsPath)
   panel.webview.options = {
     enableScripts: true,
     // localResourceRoots 面板创建时固定：文档所在目录必须显式授权——VSCode 默认只放行
