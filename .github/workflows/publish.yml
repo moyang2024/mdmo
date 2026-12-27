@@ -1,19 +1,23 @@
-# VSCode Marketplace 发布：Trusted Publishing（OIDC 联合身份），无需 PAT
+# VSCode Marketplace 发布 + GitHub Release：打 tag 推送即自动发布
+#
+# 日常开发推送（不打 tag）不会触发任何发布。发布流程：
+#   1. 递增版本：packages/vscode/package.json、packages/chrome/public/manifest.json、CHANGELOG
+#   2. （可选）写 release note：store/github-release-v<版本>.md（存在则作为 GitHub Release 正文）
+#   3. git tag v<版本> && git push origin v<版本>
 #
 # 前置一次性配置（Marketplace 发布者管理页 https://marketplace.visualstudio.com/manage）：
 #   发布者 moyang → Trusted Publishing → Create：
 #     Repository owner: moyang2024    Repository: mdmo
 #     Workflow: publish.yml           Environment: 留空
-#
-# 用法：Actions → publish-vscode → Run workflow
 name: publish-vscode
 
 on:
-  workflow_dispatch:
+  push:
+    tags: ['v*']
 
 permissions:
-  contents: read
-  id-token: write # 必需：GitHub OIDC 令牌换取 Marketplace 短时凭证（15 分钟有效）
+  contents: write # 创建 GitHub Release
+  id-token: write # GitHub OIDC 令牌换取 Marketplace 短时凭证（15 分钟有效）
 
 jobs:
   publish:
@@ -26,6 +30,37 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter mdmo build
-      - name: Publish (stable)
-        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies
+
+      - name: 校验 tag 与 package.json 版本一致
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(node -p "require('./packages/vscode/package.json').version")
+          if [ "$VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::tag（$GITHUB_REF_NAME）与 packages/vscode/package.json 版本（$PKG_VERSION）不一致，先递增版本并推到该 tag 指向的提交"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 打包（VSIX + Chrome zip）
+        run: pnpm release
+
+      - name: 发布到 VSCode Marketplace（正式版）
+        run: pnpm --filter mdmo exec vsce publish --oidc --allow-missing-repository --no-dependencies --packagePath "releases/mdmo-vscode-v${{ steps.meta.outputs.version }}.vsix"
+
+      - name: 创建 GitHub Release（release note + 附件）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          BODY_FILE=release-body.md
+          if [ -f "store/github-release-v$VERSION.md" ]; then
+            cp "store/github-release-v$VERSION.md" "$BODY_FILE"
+          else
+            echo "更新内容见 [CHANGELOG](https://github.com/moyang2024/mdmo/blob/main/packages/vscode/CHANGELOG.md)。" > "$BODY_FILE"
+          fi
+          gh release create "v$VERSION" \
+            --title "墨阳 · Markdown v$VERSION" \
+            --notes-file "$BODY_FILE" \
+            releases/* \
+          || gh release upload "v$VERSION" releases/* --clobber

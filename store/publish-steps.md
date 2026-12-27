@@ -22,12 +22,23 @@
    - Environment：留空
    - 点 Create 即可，**不需要任何令牌**
 
-### 发布（二选一，均为正式版）
+### 发布（打 tag 自动触发，均为正式版）
 
-**自动（推荐）**：仓库推到 GitHub 后，Actions → publish-vscode → Run workflow
+```bash
+git tag v<版本> && git push origin v<版本>
+```
 
-**手动备选**：Marketplace 管理页 → 发布者 moyang → 直接上传
-`releases/mdmo-vscode-v<版本>.vsix`（网页登录即可，无需令牌；适合首次发布或 workflow 报错时兜底）
+推 tag 后 Action（`.github/workflows/publish.yml`）自动完成：
+
+1. 校验 tag 与 `packages/vscode/package.json` 版本一致（不一致直接失败提醒）
+2. `pnpm release` 打包 VSIX + Chrome zip
+3. `vsce publish --oidc` 发 Marketplace 正式版（发布的即 GitHub 附件同一文件）
+4. 建 GitHub Release：标题带版本号，正文取 `store/github-release-v<版本>.md`（不存在则指向 CHANGELOG），附件为两件产物
+
+日常推送（不打 tag）不会触发发布；workflow 失败可在 Actions 页直接重跑该 tag。
+
+**手动兜底**：Marketplace 管理页 → 发布者 moyang → 直接上传
+`releases/mdmo-vscode-v<版本>.vsix`（网页登录即可，无需令牌）
 
 ---
 
