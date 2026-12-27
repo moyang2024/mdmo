@@ -11,7 +11,7 @@
  * 宿主逐个 asWebviewUri 换成 webview 可加载的资源 URI，按下标回包（等长即对齐）。
  */
 import { readdirSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, dirname } from 'node:path'
 import * as vscode from 'vscode'
 import type { HostToWebview, WebviewToHost } from './protocol'
 
@@ -167,7 +167,14 @@ function openPanel(context: vscode.ExtensionContext, docUri: vscode.Uri): void {
     'mdmoPreview',
     `mdmo 预览：${basename(docUri.fsPath)}`,
     { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media', 'webview')] },
+    {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      // localResourceRoots 面板创建时固定：文档所在目录必须显式授权——VSCode 默认只放行
+      // 白名单子树，缺省白名单不含文档目录时 asWebviewUri(文档旁图片) 的请求一律拒载（403）。
+      // 文档目录在创建时已定（同一文档后续不变），无需动态更新；media/webview 供壳的 js/css/字体。
+      localResourceRoots: [vscode.Uri.file(dirname(docUri.fsPath)), vscode.Uri.joinPath(context.extensionUri, 'media', 'webview')],
+    },
   )
   const entry: PanelEntry = { panel, docUri, timer: undefined }
   panels.set(key, entry)
