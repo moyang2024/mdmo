@@ -35,6 +35,10 @@ export function applyCodeHighlighting(md: MarkdownIt): void {
     const token = tokens[idx]
     const info = token.info ? md.utils.unescapeAll(token.info).trim() : ''
     const langName = info ? info.split(/\s+/)[0] : ''
+    // mermaid 围栏不走高亮：先于高亮判断输出占位（源码转义），由 hydrateMermaid 异步替换为 SVG
+    if (info === 'mermaid') {
+      return `<pre class="mermaid">${escapeHtml(token.content)}</pre>\n`
+    }
     const highlighted =
       (options.highlight && options.highlight(token.content, langName, '')) ||
       escapeHtml(token.content)
