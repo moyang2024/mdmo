@@ -55,7 +55,7 @@
     "customEditors": [
       {
         "viewType": "mdmo.preview",
-        "displayName": "墨阳预览",
+        "displayName": "预览",
         "selector": [
           {
             "filenamePattern": "*.md"
