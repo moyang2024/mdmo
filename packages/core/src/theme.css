@@ -438,6 +438,15 @@
   }
 }
 
+/* 边线标签（是/否/条件文字）：底色块 + 内边距——线从文字下方走，文字有呼吸空隙
+   （edgeLabelBackground 主题变量填充标签 rect；padding 会被 mermaid 测量计入框尺寸） */
+.mdmo .mermaid .edgeLabel div,
+.mdmo .mermaid .edgeLabel span,
+.mdmo .mermaid .edgeLabel p,
+.mdmo .mermaid .labelBkg div {
+  padding: 2px 7px;
+}
+
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
 
 .mdmo .katex-display {
