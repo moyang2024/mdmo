@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "mdmo",
+  "version": "0.1.0",
+  "host_permissions": ["file:///*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*/*.md",
+        "file:///*/*.markdown",
+        "file:///*.md",
+        "file:///*.markdown"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": { "service_worker": "background.js" },
+  "message_serialization": "structured_clone"
+}

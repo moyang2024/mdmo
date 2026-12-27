@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["chrome"],
+    // @mdmo/core 源码级依赖：core 无 exports/types 字段，类型检查直接指到 src/index.ts（与 vite alias 同一目标）
+    "paths": {
+      "@mdmo/core": ["../core/src/index.ts"]
+    }
+  },
+  "include": ["src", "../core/src/**/*.d.ts"]
+}
