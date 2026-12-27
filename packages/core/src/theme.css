@@ -438,20 +438,28 @@
   }
 }
 
-/* 边线标签（是/否/条件文字）：底色块 + 内边距——线从文字下方走，文字有呼吸空隙。
-   两处刻意为之：
-   1. 选择器全局（不带 .mdmo .mermaid 前缀）：mermaid 的测量环节临时元素不在作用域内，
-      padding 必须在测量时就生效，框才会把左右留白算进去；
-   2. 背景用 !important 不透明覆盖：mermaid 内部会把 edgeLabelBackground 强制降为
-      0.5 透明度（rgba(...,0.5)，淡到看不出底色块），其注入规则带 mermaid-<id> 选择器，
-      只有用 !important 才能压过（本仓 .edgeLabel 类名仅 mermaid 产出，无外溢风险） */
-.edgeLabel div,
-.edgeLabel span,
-.edgeLabel p,
+/* 边线标签（是/否/条件文字）视觉：单一实色底块 + 内边距。
+   mermaid 会多层上底色（labelBkg 半透明白 + 测量框贴文字），套上外层不透明底后
+   呈现灰白双框嵌套。处理：原生层（labelBkg/中间 div/rect）全部透明，
+   仅内层文字 span 持唯一不透明主题底色块；无 span 的变体结构用 :has 兜底 */
 .edgeLabel .labelBkg,
-.labelBkg div {
+.edgeLabel div,
+.edgeLabel rect {
+  background-color: transparent !important;
+  fill: transparent !important;
+}
+
+.edgeLabel span:not(:empty) {
   padding: 2px 7px;
-  background-color: var(--mdmo-bg, #FAF9F5) !important;
+  background-color: var(--mdmo-bg, #faf9f5) !important;
+  border-radius: 4px;
+}
+
+/* 无 span 的变体结构兜底；:empty 守卫排除空标签——空标签涂底色会变成莫名白块 */
+.edgeLabel div:not(:has(span)):not(:empty),
+.labelBkg div:not(:has(span)):not(:empty) {
+  padding: 2px 7px;
+  background-color: var(--mdmo-bg, #faf9f5) !important;
 }
 
 /* —— KaTeX：块级公式横向溢出可滚动 —— */
