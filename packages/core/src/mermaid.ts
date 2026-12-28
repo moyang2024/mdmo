@@ -27,6 +27,9 @@ const THEME_VARIABLES: Record<'light' | 'dark', Record<string, string>> = {
     activationBkgColor: '#E08B6D',
     sequenceNumberColor: '#FAF9F5',
     edgeLabelBackground: '#FAF9F5',
+    // ER 实体属性行斑马纹：不覆写时 base 主题从 mainBkg 推导偏白，与暖色系脱节
+    rowOdd: '#FAF9F5',
+    rowEven: '#ECE8DD',
     fontFamily: "'Segoe UI', system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif",
     fontSize: '15px',
   },
@@ -50,13 +53,50 @@ const THEME_VARIABLES: Record<'light' | 'dark', Record<string, string>> = {
     activationBkgColor: '#E08B6D',
     sequenceNumberColor: '#141413',
     edgeLabelBackground: '#26241F',
+    // ER 实体属性行斑马纹：不覆写时 base 主题从 mainBkg 推导偏白，暗色下刺眼
+    rowOdd: '#141413',
+    rowEven: '#2E2B25',
     fontFamily: "'Segoe UI', system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif",
     fontSize: '15px',
   },
 }
 
+// 分类色板（饼图切片 pie1..12、时间线/旅程 cScale0..11）：暖色为主 + 蓝绿/蓝紫互补锚点，
+// 保证红绿色盲下相邻槽位仍可区分。经 dataviz 六检验证（OKLab 明度带、色度下限、相邻对
+// CVD ΔE>=6、普通视觉 ΔE>=15、表面对比）后入库，顺序即消费顺序——**勿重排、勿增删**，
+// 改动任何一项都必须重跑验证。两个遗留 WARN 均有次级编码豁免：切片有表面色间隙 +
+// 百分比直标 + 图例；时间线分区框内有文字标签。
+const CATEGORICAL: Record<'light' | 'dark', string[]> = {
+  light: ['#D97757', '#007A5B', '#D19E3F', '#8F3F7C', '#C46540', '#3568A0', '#E08B6D', '#5560B0', '#C2A21A', '#8A4470', '#E07B3A', '#2E7D4F'],
+  dark: ['#D47352', '#007A5B', '#B0892C', '#8F3F7C', '#C46540', '#3568A0', '#C67A5C', '#5560B0', '#9E8F20', '#9A5580', '#C67A3C', '#0B7A50'],
+}
+
+// 把分类板按槽位写进主题变量：pieN 吃同一套色（切片描边=表面色，形成 2px 间隙）；
+// cScaleN 为时间线/旅程分区填充，cScaleInvN 是分区下划线描边（统一赤陶橙，
+// 替代默认的反色推导——正是它给出突兀的蓝线）；分区文字统一用正文色。
+function applyCategorical(theme: 'light' | 'dark', vars: Record<string, string>): void {
+  const accent = theme === 'light' ? '#D97757' : '#E88B6A'
+  const ink = theme === 'light' ? '#141413' : '#F0EEE6'
+  const surface = theme === 'light' ? '#FAF9F5' : '#141413'
+  CATEGORICAL[theme].forEach((c, i) => {
+    vars[`pie${i + 1}`] = c
+    vars[`cScale${i}`] = c
+    vars[`cScaleInv${i}`] = accent
+  })
+  vars.scaleLabelColor = ink
+  vars.pieStrokeColor = surface
+  vars.pieOuterStrokeColor = surface
+  vars.pieStrokeWidth = '2px'
+  vars.pieOpacity = '1'
+  vars.pieSectionTextColor = theme === 'light' ? '#FAF9F5' : '#F0EEE6'
+  vars.pieTitleTextColor = ink
+  vars.pieLegendTextColor = ink
+}
+
 export async function hydrateMermaid(root: ParentNode, theme: 'light' | 'dark'): Promise<void> {
   const { default: mermaid } = await import('mermaid')
+  // 分类板先写入再 initialize（mermaid 可能快照 themeVariables，先后顺序不能反）
+  applyCategorical(theme, THEME_VARIABLES[theme])
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',

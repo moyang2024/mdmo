@@ -508,6 +508,13 @@
   background-color: transparent !important;
 }
 
+/* mermaid 11.17 起 edgeLabel 类名落在 span 自身（div.labelBkg > span.edgeLabel > p），
+   注入样式 .edgeLabel { background-color } 会把这个 span 涂成暖白内芯，盖住 div 的
+   米色芯片——亮色主题下呈「白块」。span 自身也强制透明，底色块仍只由 div 画 */
+span.edgeLabel {
+  background-color: transparent !important;
+}
+
 .edgeLabel span:empty,
 .edgeLabel div:has(> span:empty) {
   display: none !important;
@@ -604,12 +611,6 @@
   .mdmo-toc__list-wrap {
     transition: none;
   }
-}
-
-.mdmo-toc__list {
-  margin: 0.3em 0 0;
-  padding-left: 1em;
-  list-style: none;
 }
 
 .mdmo-toc__item {
