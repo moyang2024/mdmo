@@ -32,9 +32,13 @@ export function applyTheme(doc: Document, theme: ThemeMode): void {
   detachAuto = () => mq.removeEventListener('change', sync)
 }
 
-// 悬浮折叠面板结构：<nav class="mdmo-toc"> [button 切换] + [ul 嵌套列表（锚点跳转）]，
-// 位置由 theme.css 固定在右下角（终审跟进 #4）；折叠态由 nav 的 mdmo-toc--collapsed
-// class 表达（CSS 控制显隐），aria-expanded 同步；默认折叠——浮层不遮挡正文。
+// 悬浮折叠面板结构：<nav class="mdmo-toc"> [button chip 切换] + [div.mdmo-toc__list-wrap > ul 嵌套列表]，
+// 位置由 theme.css 钉在左下角（终审跟进 #4 迭代）；折叠态由 nav 的 mdmo-toc--collapsed
+// class 表达，aria-expanded 同步；默认折叠——浮层不遮挡正文。
+// wrap 在 theme.css 里绝对定位脱流：chip 尺寸恒定不漂移，面板以 transform+opacity 浮起，
+// 见 theme.css。
+// 交互约定（展开态）：点击面板外 / Esc → 收起；点条目 → 平滑滚动到标题 + 面板自动收起
+// （不改 location.hash，原生锚点的瞬跳与 URL 污染都不要）。
 export function createTocPanel(toc: readonly TocItem[]): HTMLElement {
   const nav = document.createElement('nav')
   nav.className = 'mdmo-toc mdmo-toc--collapsed'
@@ -44,6 +48,9 @@ export function createTocPanel(toc: readonly TocItem[]): HTMLElement {
   button.className = 'mdmo-toc__toggle'
   button.setAttribute('aria-expanded', 'false')
   button.textContent = '目录'
+
+  const wrap = document.createElement('div')
+  wrap.className = 'mdmo-toc__list-wrap'
 
   const list = document.createElement('ul')
   list.className = 'mdmo-toc__list'
@@ -64,14 +71,65 @@ export function createTocPanel(toc: readonly TocItem[]): HTMLElement {
     }
   }
   appendItems(toc, list)
+  wrap.appendChild(list)
+
+  // 展开期间的 document 级监听（点外关闭 + Esc）用 AbortController 管理：
+  // 每次展开新建 controller 挂监听，收起即 abort 摘除（AbortController 是一次性的——
+  // 复用同一个实例会让第二轮展开挂上死监听，点外/Esc 全失灵）；面板被宿主移除
+  // （VSCode 重渲染）而监听尚挂时，处理器入口检测 !isConnected 自行 abort——零残留。
+  let expandedOnly: AbortController | null = null
+
+  function collapse(): void {
+    nav.classList.add('mdmo-toc--collapsed')
+    button.setAttribute('aria-expanded', 'false')
+    expandedOnly?.abort()
+    expandedOnly = null
+  }
+  function expand(): void {
+    nav.classList.remove('mdmo-toc--collapsed')
+    button.setAttribute('aria-expanded', 'true')
+    expandedOnly?.abort() // 防御：重复 expand 不叠听
+    expandedOnly = new AbortController()
+    document.addEventListener('click', onDocClick, { signal: expandedOnly.signal })
+    document.addEventListener('keydown', onKey, { signal: expandedOnly.signal })
+  }
+  function detachIfOrphan(): boolean {
+    if (nav.isConnected) return false
+    expandedOnly?.abort()
+    expandedOnly = null
+    return true
+  }
+  function onDocClick(e: MouseEvent): void {
+    if (detachIfOrphan()) return
+    // 面板内点击交给各自的处理器（按钮切换 / 条目滚动），不算「外部」
+    if (e.target instanceof Element && nav.contains(e.target)) return
+    collapse()
+  }
+  function onKey(e: KeyboardEvent): void {
+    if (detachIfOrphan()) return
+    if (e.key === 'Escape') collapse()
+  }
 
   button.addEventListener('click', () => {
-    const collapsed = nav.classList.toggle('mdmo-toc--collapsed')
-    button.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+    if (nav.classList.contains('mdmo-toc--collapsed')) expand()
+    else collapse()
+  })
+
+  // 条目跳转：href 属性原样存 `#id`（未百分号编码），直接读属性取 id，
+  // 不走 link.hash（中日韩 id 会被浏览器编码成转义序列，getElementById 对不上）
+  list.addEventListener('click', (e) => {
+    const link = e.target instanceof Element ? e.target.closest('a') : null
+    if (!link) return
+    e.preventDefault()
+    const href = link.getAttribute('href') ?? ''
+    if (href.startsWith('#')) {
+      document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    collapse()
   })
 
   nav.appendChild(button)
-  nav.appendChild(list)
+  nav.appendChild(wrap)
   return nav
 }
 

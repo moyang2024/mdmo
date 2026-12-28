@@ -482,32 +482,27 @@
 /* —— TOC 折叠面板（createTocPanel 生成的 DOM）—— */
 
 .mdmo-toc {
-  /* 悬浮卡片（终审跟进 #4）：固定右下角，默认折叠只留「目录」按钮，不遮挡正文 */
+  /* 悬浮容器（终审跟进 #4 迭代）：钉在左下角。容器只是定位锚（自身无观感）——
+     折叠态宽度恒等于「目录」chip：面板脱流（绝对定位），不再被目录内容撑宽 */
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
   z-index: 999;
-  max-width: min(320px, calc(100vw - 32px));
-  max-height: min(60vh, 480px);
-  overflow: auto;
-  background: var(--mdmo-bg-alt);
-  color: var(--mdmo-fg);
-  border: 1px solid var(--mdmo-border);
-  border-radius: var(--mdmo-radius);
   font-family: var(--mdmo-font-sans);
   font-size: 14px;
-  padding: 0.5em;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
 }
 
 .mdmo-toc__toggle {
+  /* 角标 chip：折叠态唯一可见物，自带卡片观感，尺寸恒定（展开/收起都不动位） */
   font: inherit;
   color: var(--mdmo-fg);
-  background: transparent;
-  border: none;
+  background: var(--mdmo-bg-alt);
+  border: 1px solid var(--mdmo-border);
+  border-radius: var(--mdmo-radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
   cursor: pointer;
   font-weight: 600;
-  padding: 0.2em 0.4em;
+  padding: 0.35em 0.7em;
 }
 
 .mdmo-toc__toggle::before {
@@ -523,25 +518,43 @@
   transform: rotate(90deg);
 }
 
-/* 高度过渡载体：grid 0fr↔1fr（0fr 行 + 子项 min-height:0 可平滑收合，display:none 不行）；
-   visibility 一并过渡——离散属性的标准玩法：收起时等高度收完才隐藏，展开时立即可见 */
 .mdmo-toc__list-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
+  /* 展开面板：绝对定位悬于 chip 上方（left/bottom 相对 fixed 容器解析）。
+     动画走 transform+opacity（合成器路径）——旧方案的痛点：grid 高度裁切 +
+     容器宽度瞬跳 + chip 随卡片向上生长漂移，全部随「面板脱流」一并消除。
+     自左下原点（chip 方向）浮起 + 淡入；visibility 离散过渡（收起等动画
+     走完才真正隐藏，隐藏态也天然退出命中与 Tab 焦点序） */
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(60vh, 480px);
+  overflow: auto;
+  background: var(--mdmo-bg-alt);
+  color: var(--mdmo-fg);
+  border: 1px solid var(--mdmo-border);
+  border-radius: var(--mdmo-radius);
+  padding: 0.5em;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+  opacity: 0;
   visibility: hidden;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: 0% 100%;
   transition:
-    grid-template-rows 0.25s ease,
-    visibility 0.25s;
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0.2s;
 }
 
 .mdmo-toc:not(.mdmo-toc--collapsed) .mdmo-toc__list-wrap {
-  grid-template-rows: 1fr;
+  opacity: 1;
   visibility: visible;
+  transform: none;
 }
 
-.mdmo-toc__list-wrap > .mdmo-toc__list {
-  min-height: 0;
-  overflow: hidden;
+.mdmo-toc__list {
+  list-style: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

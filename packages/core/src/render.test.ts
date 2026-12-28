@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import DOMPurify from 'dompurify'
 import { renderMarkdown, applyTheme, createTocPanel, decodeText, enhanceCodeBlocks, enhanceDiagrams } from './index'
 import { createMd } from './markdown'
@@ -182,6 +182,105 @@ describe('shell：createTocPanel', () => {
     const panel = createTocPanel([])
     expect(panel.tagName).toBe('NAV')
     expect(panel.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  // —— 交互行为（点外/Esc 收起、条目滚动自动收起）：需面板真实挂进 document，
+  //    用例间清空 body——残留监听器检测到面板已断连会自行解绑（生产语义），
+  //    不会串扰后续用例
+  describe('交互：展开期间的外部关闭与条目跳转', () => {
+    const toc: TocItem[] = [
+      {
+        level: 1, text: '甲', id: '甲', children: [
+          { level: 2, text: '乙', id: '乙', children: [] },
+        ],
+      },
+    ]
+
+    afterEach(() => {
+      document.body.innerHTML = ''
+    })
+
+    function mount(): { panel: HTMLElement; button: HTMLButtonElement } {
+      const panel = createTocPanel(toc)
+      document.body.appendChild(panel)
+      return { panel, button: panel.querySelector('button') as HTMLButtonElement }
+    }
+
+    it('展开时点击面板外部收起（aria-expanded 同步）', () => {
+      const { panel, button } = mount()
+      button.click()
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+      document.body.click() // target=body，不在面板内
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+      expect(button.getAttribute('aria-expanded')).toBe('false')
+    })
+
+    it('点击面板内部（非按钮非条目）不被外部关闭逻辑误收', () => {
+      const { panel } = mount()
+      const button = panel.querySelector('button') as HTMLButtonElement
+      button.click()
+      panel.click() // target=nav 自身
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+    })
+
+    it('收起后再展开：点外收起监听仍生效（监听必须随展开重新挂载）', () => {
+      const { panel, button } = mount()
+      button.click()
+      document.body.click()
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+      button.click()
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+      document.body.click() // 第二轮：一次性 signal 的实现在这里失灵
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    })
+
+    it('收起后再展开：Esc 监听仍生效', () => {
+      const { panel, button } = mount()
+      button.click()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+      button.click()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    })
+
+    it('展开时按 Esc 收起', () => {
+      const { panel } = mount()
+      ;(panel.querySelector('button') as HTMLButtonElement).click()
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(false)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    })
+
+    it('点击条目：preventDefault（不改 hash）+ 目标标题平滑滚动 + 面板自动收起', () => {
+      document.body.innerHTML = '<h2 id="乙">乙</h2>'
+      const { panel } = mount()
+      const link = panel.querySelector('a[href="#乙"]') as HTMLAnchorElement
+      const target = document.getElementById('乙') as HTMLElement
+      const scrollSpy = vi.fn()
+      target.scrollIntoView = scrollSpy // jsdom 未实现 scrollIntoView，替身注入
+      const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+      const pd = vi.spyOn(ev, 'preventDefault')
+      link.dispatchEvent(ev)
+      expect(pd).toHaveBeenCalled()
+      expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    })
+
+    it('目标标题不在文档时点击条目仍 preventDefault + 收起，不抛错', () => {
+      const { panel } = mount()
+      ;(panel.querySelector('button') as HTMLButtonElement).click() // 先展开，收起断言才有效
+      const link = panel.querySelector('a[href="#乙"]') as HTMLAnchorElement
+      expect(() => link.click()).not.toThrow()
+      expect(panel.classList.contains('mdmo-toc--collapsed')).toBe(true)
+    })
+
+    it('列表包在 .mdmo-toc__list-wrap 里（CSS 高度过渡动画的载体）', () => {
+      const { panel } = mount()
+      const wrap = panel.querySelector('.mdmo-toc__list-wrap')
+      expect(wrap).toBeTruthy()
+      expect(wrap?.querySelector('ul.mdmo-toc__list')).toBeTruthy()
+    })
   })
 })
 
