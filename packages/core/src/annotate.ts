@@ -97,16 +97,19 @@ function purgeLightboxInk(): void {
   syncUndo()
 }
 
-/** 灯箱开关状态同步（幂等）：开=快照现有墨迹；关=清除会话墨。灯箱由 shell 每次开关新建/移除。 */
+/** 灯箱开关状态同步（幂等）：开=快照现有墨迹+根节点挂 lb-open 类（墨迹层升到灯箱上、
+ * 会话墨可见、灯箱前墨暂隐）；关=清会话墨+撤类。灯箱由 shell 每次开关新建/移除。 */
 function syncLightboxState(): void {
   const open = !!document.body?.querySelector('.mdmo-lightbox')
   if (open && !lightboxOpen) {
     lightboxOpen = true
     preLightboxStrokes = new Set(svg?.querySelectorAll('.mdmo-annotate-stroke') ?? [])
+    root?.classList.add('mdmo-annotate--lb-open')
   } else if (!open && lightboxOpen) {
     lightboxOpen = false
     purgeLightboxInk()
     preLightboxStrokes = null
+    root?.classList.remove('mdmo-annotate--lb-open')
   }
 }
 
@@ -122,11 +125,12 @@ function docPos(e: MouseEvent): [number, number] {
   return [e.clientX + window.scrollX, e.clientY + window.scrollY]
 }
 
-/** 覆盖层尺寸同步为当前文档尺寸（width/height/viewBox 三处一致，坐标恒为文档 px）。 */
+/** 覆盖层尺寸同步：width/height/viewBox 三处一致，坐标恒为文档 px；矮文档兜到视口高
+ * （灯箱批注时覆盖层必须盖满整屏，否则底部成画笔死区）。 */
 function syncSize(): void {
   if (!svg) return
   const w = document.documentElement.scrollWidth
-  const h = document.documentElement.scrollHeight
+  const h = Math.max(document.documentElement.scrollHeight, innerHeight)
   svg.setAttribute('width', String(w))
   svg.setAttribute('height', String(h))
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
@@ -172,6 +176,7 @@ function wireDrawing(): void {
       const [x, y] = docPos(e)
       cur = document.createElementNS(SVG_NS, 'path')
       cur.setAttribute('class', 'mdmo-annotate-stroke')
+      if (lightboxOpen) cur.setAttribute('data-lb', '1') // 灯箱会话墨：关灯箱即清
       cur.setAttribute('stroke', COLORS[colorIdx])
       cur.setAttribute('stroke-width', String(WIDTHS[widthIdx]))
       cur.setAttribute('fill', 'none')

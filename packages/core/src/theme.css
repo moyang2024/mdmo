@@ -610,6 +610,17 @@
   pointer-events: stroke;
 }
 
+/* 灯箱会话（spec 决策 14）：灯箱开着时墨迹层升到灯箱之上——退出批注后会话墨
+   持续可见（用户实测：退出≠清空，关灯箱才清）；灯箱前的墨暂隐，关灯箱回来。
+   idle 态保持 pointer-events:none，不挡灯箱缩放等交互。 */
+.mdmo-annotate--lb-open .mdmo-annotate-layer {
+  z-index: 1001;
+}
+
+.mdmo-annotate--lb-open .mdmo-annotate-stroke:not([data-lb]) {
+  visibility: hidden;
+}
+
 .mdmo-annotate-fab {
   position: fixed;
   right: 16px;

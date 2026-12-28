@@ -296,4 +296,21 @@ describe('灯箱墨迹会话（spec 决策 14：灯箱内所画，关灯箱即�
     await new Promise(r => setTimeout(r, 0))
     expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(2) // 灯箱会话墨 C 已清
   })
+  it('退出批注后会话墨保留且带标记，关灯箱才清（用户实测反馈：退出≠清空）', async () => {
+    const root = mountAnnotate()
+    click(root.querySelector('.mdmo-annotate-fab')!)
+    drawStrokes(root, 2) // 灯箱前 A、B：无 data-lb
+    const overlay = await openLightbox()
+    drawStrokes(root, 1) // 灯箱里 C：data-lb=1
+    const strokes = root.querySelectorAll('path.mdmo-annotate-stroke')
+    expect(strokes[2]!.getAttribute('data-lb')).toBe('1')
+    expect(strokes[0]!.hasAttribute('data-lb')).toBe(false)
+    expect(root.classList.contains('mdmo-annotate--lb-open')).toBe(true)
+    pressEsc() // 退出批注：会话墨必须保留（视觉可见性由 CSS/CDP 钉）
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(3)
+    expect(strokes[2]!.isConnected).toBe(true)
+    await closeLightbox(overlay) // 关灯箱才清
+    expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(2)
+    expect(root.classList.contains('mdmo-annotate--lb-open')).toBe(false)
+  })
 })
