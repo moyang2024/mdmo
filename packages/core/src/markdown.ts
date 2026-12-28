@@ -4,6 +4,7 @@ import texmath from 'markdown-it-texmath'
 import katex from 'katex'
 import anchor from 'markdown-it-anchor'
 import { sanitizeHtml } from './sanitize'
+import { extractFrontmatter, renderFrontmatterTable } from './frontmatter'
 import { applyCodeHighlighting } from './highlight'
 import { slugify, type HeadingRef } from './toc'
 
@@ -124,7 +125,13 @@ export function createMd(headings?: HeadingRef[]): MarkdownIt {
   applyAssetLinkRules(md)
   // 渲染输出统一过 DOMPurify 消毒：先原 render，再 sanitize 返回；renderInline 同样包裹（Task 3 派发指针）
   const rawRender = md.render.bind(md)
-  md.render = (src: string, env?: any) => sanitizeHtml(rawRender(src, env))
+  // frontmatter:文档开头合法 YAML 提取渲染为元数据表(mdmo-fm),与正文拼接后一次消毒;
+  // 无 frontmatter 或病态解析失败 → 原样渲染(现状两条 hr + 原文),绝不抛
+  md.render = (src: string, env?: any) => {
+    const fm = extractFrontmatter(src)
+    const html = fm ? renderFrontmatterTable(fm.data) + rawRender(fm.body, env) : rawRender(src, env)
+    return sanitizeHtml(html)
+  }
   const rawRenderInline = md.renderInline.bind(md)
   md.renderInline = (src: string, env?: any) => sanitizeHtml(rawRenderInline(src, env))
   return md

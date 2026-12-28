@@ -207,6 +207,48 @@
   background: color-mix(in srgb, var(--mdmo-bg-alt) 45%, transparent);
 }
 
+/* —— frontmatter 元数据表 —— 文档开头 YAML 元数据(方案 B,GitHub 风):
+   键列等宽小字 + 表头底色,值列:单 token 走行内 code 芯片、散文纯文本、数组走芯片组。
+   边框/斑马纹复用上方 .mdmo table 通用规则;但 display 必须翻回 table——
+   通用规则的 display:block 是为宽内容横向滚动服务的,会让网格按内容收缩而非铺满;
+   铺满全宽靠 width:100% + 键值两列都可换行兜底(td/th overflow-wrap:anywhere),
+   表格永不横向溢出,无需滚动包装。 */
+
+.mdmo .mdmo-fm {
+  display: table;
+  width: 100%;
+  margin: 1em 0 1.4em;
+}
+
+.mdmo .mdmo-fm th {
+  font-family: var(--mdmo-font-mono);
+  font-size: 0.78em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mdmo .mdmo-fm td {
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.mdmo .mdmo-fm__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mdmo .mdmo-fm__chip {
+  font-family: var(--mdmo-font-mono);
+  font-size: 12px;
+  color: var(--mdmo-fg);
+  background: var(--mdmo-inline-code-bg);
+  border: 1px solid var(--mdmo-border);
+  border-radius: 5px;
+  padding: 0.1em 0.5em;
+  white-space: nowrap;
+}
+
 /* —— 分隔线 —— */
 
 .mdmo hr {
