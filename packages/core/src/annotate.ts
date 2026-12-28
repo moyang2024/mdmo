@@ -320,6 +320,15 @@ function buildOnce(): void {
       e.stopImmediatePropagation()
     }
   }, true)
+  // Shift+X 开/关批注（spec 决策 15）：页面级快捷键，两宿主一致。守卫：按住其他修饰键、
+  // 或焦点在输入框/可编辑区时不触发；小写 x 兜底键盘布局差异
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.key !== 'x' && e.key !== 'X') return
+    const t = e.target
+    if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+    setActive(!root?.classList.contains('mdmo-annotate--active'))
+  }, true)
   window.addEventListener('resize', syncSize)
 }
 

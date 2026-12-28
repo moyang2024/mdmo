@@ -37,6 +37,11 @@ afterEach(() => {
 
 function click(el: Element): void { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) }
 function pressEsc(): void { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) }
+function pressShiftX(mods: { ctrl?: boolean; alt?: boolean; meta?: boolean } = {}): void {
+  document.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'X', shiftKey: true, ctrlKey: mods.ctrl ?? false, altKey: mods.alt ?? false, metaKey: mods.meta ?? false,
+  }))
+}
 
 describe('挂载幂等', () => {
   it('首挂返回 mdmo-annotate 根，全文档唯一', () => {
@@ -312,5 +317,35 @@ describe('灯箱墨迹会话（spec 决策 14：灯箱内所画，关灯箱即�
     await closeLightbox(overlay) // 关灯箱才清
     expect(root.querySelectorAll('path.mdmo-annotate-stroke')).toHaveLength(2)
     expect(root.classList.contains('mdmo-annotate--lb-open')).toBe(false)
+  })
+})
+
+describe('快捷键 Shift+X 开关批注（spec 决策 15）', () => {
+  it('Shift+X 进入，再按退出（与 FAB 等效）', () => {
+    const root = mountAnnotate()
+    pressShiftX()
+    expect(root.classList.contains('mdmo-annotate--active')).toBe(true)
+    pressShiftX()
+    expect(root.classList.contains('mdmo-annotate--active')).toBe(false)
+  })
+  it('带 Ctrl/Alt/Meta 修饰键时不触发', () => {
+    const root = mountAnnotate()
+    pressShiftX({ ctrl: true })
+    pressShiftX({ alt: true })
+    pressShiftX({ meta: true })
+    expect(root.classList.contains('mdmo-annotate--active')).toBe(false)
+  })
+  it('小写 x + shiftKey 也触发（键盘布局差异兜底）', () => {
+    const root = mountAnnotate()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', shiftKey: true }))
+    expect(root.classList.contains('mdmo-annotate--active')).toBe(true)
+  })
+  it('光标在输入框时不触发', () => {
+    const root = mountAnnotate()
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'X', shiftKey: true, bubbles: true }))
+    expect(root.classList.contains('mdmo-annotate--active')).toBe(false)
+    input.remove()
   })
 })
