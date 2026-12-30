@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <!-- 沙箱 CSP：unsafe-eval 是三档合同的生命线；不放远程源（完全离线） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
+<style>
+/* iframe 即视口：html/body/#container 必须填满，否则 echarts.init 拿到 0 高画布（零像素不可见） */
+html, body { margin: 0; width: 100%; height: 100%; }
+#container { width: 100%; height: 100%; }
+</style>
 <title>chart</title>
 </head>
 <body>
