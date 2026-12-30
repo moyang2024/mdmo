@@ -27,17 +27,21 @@ type UmdEcharts = SandboxEcharts & {
   getInstanceByDom(dom: unknown): { resize(): void } | undefined
 }
 
-/** tokens → echarts 主题对象：12 槽色板/底色/全局文字 + 四类轴的轴线与分割线 */
+/** tokens → echarts 主题对象：12 槽色板/底色/全局文字 + 四类轴的轴线/刻度/分割线/标签 */
 function tokensToTheme(t: EchartsThemeTokens): Record<string, unknown> {
   const axes = {
     axisLine: { lineStyle: { color: t.line } },
     axisTick: { lineStyle: { color: t.line } },
     splitLine: { lineStyle: { color: t.splitLine } },
+    // echarts 6 内建暗灰默认（axisLabel neutral70 等）在暗底 #141413 上对比不足，缺省层落 ink（作者显式色仍优先）
+    axisLabel: { color: t.ink },
   }
   return {
     color: t.palette,
     backgroundColor: t.backgroundColor,
     textStyle: { color: t.ink, fontFamily: t.fontFamily, fontSize: t.fontSize },
+    title: { textStyle: { color: t.ink } },
+    legend: { textStyle: { color: t.ink } },
     categoryAxis: { ...axes },
     valueAxis: { ...axes },
     timeAxis: { ...axes },
