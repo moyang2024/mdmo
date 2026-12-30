@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { hydrateEcharts, mountChartFigure } from './echarts'
+import { enhanceDiagrams, openEchartsLightbox } from './shell'
 
 const ASSETS = { sandboxUrl: 'chrome-extension://x/echarts/sandbox.html' }
 
@@ -72,5 +73,41 @@ describe('mountChartFigure 状态机', () => {
     hydrateEcharts(document.body, 'light', ASSETS)
     const figs = document.querySelectorAll('figure.mdmo-echarts')
     expect(figs.length).toBe(2) // 两个都已挂载；错误面板只由消息驱动，水合永不 reject
+  })
+})
+
+describe('echarts 灯箱', () => {
+  beforeEach(() => { document.body.innerHTML = '' }) // 自含 DOM，不依赖上一组残留
+  function setupFig(): HTMLElement {
+    const pre = makePre('{"a":1}', 240)
+    hydrateEcharts(document.body, 'dark', ASSETS)
+    return document.querySelector('figure.mdmo-echarts')!
+  }
+  it('无 opts 不碰 echarts figure（mermaid 分支行为零变化）；带 opts 包 wrap+按钮', () => {
+    const fig = setupFig()
+    enhanceDiagrams(document.body)
+    expect(fig.closest('.mdmo-diagram-wrap')).toBeNull()
+    enhanceDiagrams(document.body, { echarts: { sandboxUrl: ASSETS.sandboxUrl, theme: 'dark' } })
+    expect(fig.closest('.mdmo-diagram-wrap')).toBeTruthy()
+    expect(fig.parentElement!.querySelector('.mdmo-diagram__btn')).toBeTruthy()
+  })
+  it('按钮点击开灯箱：mdmo-lightbox 出现且内含 sandbox iframe；Esc 关闭且 iframe 销毁', () => {
+    setupFig()
+    enhanceDiagrams(document.body, { echarts: { sandboxUrl: ASSETS.sandboxUrl, theme: 'dark' } })
+    const btn = document.querySelector('.mdmo-diagram__btn') as HTMLButtonElement
+    btn.click()
+    const lb = document.querySelector('.mdmo-lightbox')!
+    const iframe = lb.querySelector('iframe')!
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(document.querySelector('.mdmo-lightbox')).toBeNull()
+    expect(iframe.isConnected).toBe(false)
+  })
+  it('灯箱 figure 定高 = min(86vh, max(height×1.4, 480px))——jsdom innerHeight 768 下 height=240 → 480px', () => {
+    openEchartsLightbox({ source: '{}', height: 240, sandboxUrl: ASSETS.sandboxUrl, theme: 'light' })
+    const lf = document.querySelector('.mdmo-lightbox figure.mdmo-echarts--lightbox')! as HTMLElement
+    expect(lf.getAttribute('style')).toContain('480px')
+    ;(document.querySelector('.mdmo-lightbox .mdmo-lightbox__close') as HTMLButtonElement).click()
+    expect(document.querySelector('.mdmo-lightbox')).toBeNull()
   })
 })

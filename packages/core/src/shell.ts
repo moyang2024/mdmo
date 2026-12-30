@@ -3,6 +3,7 @@
 //   createTocPanel —— 可折叠目录面板 DOM。
 // CSS 变量双通道见 theme.css：data-theme="light|dark" 显式通道 + prefers-color-scheme 自动通道。
 import type { TocItem } from './toc'
+import { mountChartFigure, type EchartsFigure } from './echarts'
 
 export type ThemeMode = 'light' | 'dark' | 'auto'
 
@@ -211,7 +212,13 @@ function legacyCopy(text: string): void {
 // allow-fullscreen），两端行为一致。缩放改用 svg 原生宽高属性（带 viewBox 等比缩放）：
 // CSS zoom 在 Chromium 有重绘/命中偏移怪癖（内容向原点方向闪烁），transform 又不参与
 // 布局（滚动区不随缩放增长）；宽高属性两者皆无。默认以「适应」打开（整图可见）。
-export function enhanceDiagrams(root: ParentNode): void {
+// opts.echarts 存在时扩接 echarts 通道：已水合的 figure.mdmo-echarts 同款包裹 + 按钮
+// （无 opts 时与旧签名行为完全等价——mermaid 分支零变化）。
+export interface EnhanceDiagramsOptions {
+  echarts?: { sandboxUrl: string; theme: 'light' | 'dark' }
+}
+
+export function enhanceDiagrams(root: ParentNode, opts?: EnhanceDiagramsOptions): void {
   const pres = root.querySelectorAll('pre.mermaid')
   for (const pre of Array.from(pres)) {
     if (pre.querySelector('svg') === null) continue // 未水合占位不误加
@@ -229,6 +236,35 @@ export function enhanceDiagrams(root: ParentNode): void {
     btn.addEventListener('click', () => {
       const svg = pre.querySelector('svg')
       if (svg) openDiagramLightbox(svg)
+    })
+    wrap.appendChild(btn)
+  }
+
+  // echarts 分支：figure 已由 hydrateEcharts 挂 __mdmoSource/__mdmoHeight，按钮直接消费，
+  // 不回查 DOM。同款 wrap+按钮（mermaid 分支的复制品，特意的零接触——那边不许动）。
+  const ec = opts?.echarts
+  if (!ec) return
+  const figs = root.querySelectorAll('figure.mdmo-echarts')
+  for (const fig of Array.from(figs)) {
+    if (fig.closest('.mdmo-diagram-wrap')) continue // 幂等（已包进 wrap 的不再包）
+    const wrap = document.createElement('div')
+    wrap.className = 'mdmo-diagram-wrap'
+    fig.replaceWith(wrap)
+    wrap.append(fig)
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'mdmo-diagram__btn'
+    btn.title = '全屏查看图表'
+    btn.setAttribute('aria-label', '全屏查看图表')
+    btn.textContent = '⛶'
+    btn.addEventListener('click', () => {
+      const f = fig as EchartsFigure
+      openEchartsLightbox({
+        source: f.__mdmoSource ?? '',
+        height: f.__mdmoHeight ?? 360,
+        sandboxUrl: ec.sandboxUrl,
+        theme: ec.theme,
+      })
     })
     wrap.appendChild(btn)
   }
@@ -336,4 +372,61 @@ export function openDiagramLightbox(sourceSvg: SVGSVGElement): void {
   fit() // 默认适应：整图可见（大图不再只露顶部一条），不放大超 100%
   document.body.appendChild(overlay)
   apply()
+}
+
+// echarts 灯箱：与 mermaid 的静态 svg 克隆是两种架构——放大后开全新沙箱 iframe 按
+// 同一协议重新水合（spec 决策 11），tooltip/数据缩放等交互全保留；关闭即 overlay 连同
+// iframe 一起销毁，沙箱宇宙随之回收。复用 mdmo-lightbox 容器类与关闭条，仅「×」一个
+// 按钮——图表响应式重渲放大，缩放条无意义。Esc（capture）/点空白/× 关闭。
+export function openEchartsLightbox(spec: {
+  source: string
+  height: number
+  sandboxUrl: string
+  theme: 'light' | 'dark'
+}): void {
+  const overlay = document.createElement('div')
+  // 叠加 mdmo 容器类：echarts 节的 iframe/loading/错误面板样式在灯箱里直接生效
+  overlay.className = 'mdmo-lightbox mdmo'
+  overlay.setAttribute('role', 'dialog')
+  overlay.setAttribute('aria-label', '图表全屏查看')
+
+  const bar = document.createElement('div')
+  bar.className = 'mdmo-lightbox__bar'
+  const close = (): void => {
+    overlay.remove()
+    document.removeEventListener('keydown', onKey, true)
+  }
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') close()
+  }
+  const closeBtn = document.createElement('button')
+  closeBtn.type = 'button'
+  closeBtn.className = 'mdmo-lightbox__btn mdmo-lightbox__close'
+  closeBtn.textContent = '×'
+  closeBtn.addEventListener('click', close)
+  bar.appendChild(closeBtn)
+
+  // 借 mountChartFigure 造 figure：loading → ready/error 状态机、load 后发 init、
+  // message 防伪守卫全部复用。占位 pre 挂在游离 holder 里喂参数，replaceWith 后
+  // figure 随 holder 游离，再入灯箱（holder 即弃）。
+  const holder = document.createElement('div')
+  const pre = document.createElement('pre')
+  pre.setAttribute('data-height', String(spec.height))
+  pre.textContent = spec.source
+  holder.appendChild(pre)
+  const { figure } = mountChartFigure(pre, spec.theme, { sandboxUrl: spec.sandboxUrl })
+  figure.classList.add('mdmo-echarts--lightbox')
+  // 放大定高：min(86vh, max(原高×1.4, 480px))——vh 表达不了 ×1.4 合同，JS 算 px 内联
+  const vh = document.defaultView?.innerHeight ?? 768
+  const px = Math.round(Math.min(vh * 0.86, Math.max(spec.height * 1.4, 480)))
+  figure.style.height = `${px}px`
+
+  // 只认 overlay 本体为「空白」：点图表（要交互）与关闭条都不触发关闭
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close()
+  })
+  document.addEventListener('keydown', onKey, true)
+
+  overlay.append(bar, figure)
+  document.body.appendChild(overlay)
 }
