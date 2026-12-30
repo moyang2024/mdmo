@@ -449,15 +449,8 @@
 .mdmo .mermaid .node ellipse,
 .mdmo .mermaid .node polygon {
   stroke-width: 1.6;
-  transition: stroke 0.15s ease;
 }
 
-.mdmo .mermaid .node:hover rect,
-.mdmo .mermaid .node:hover circle,
-.mdmo .mermaid .node:hover ellipse,
-.mdmo .mermaid .node:hover polygon {
-  stroke: #d97757;
-}
 
 /* 粒子流动动画：连线虚线滚动（流动感）。flowchart 之外扩展到状态转移 / 类图关系 /
    ER 关系线（同款 7-5 虚线）；时序图只动虚线消息（messageLine1 蚂蚁线），
@@ -495,59 +488,17 @@
   }
 }
 
-/* 图表入场：水合完成后淡入上浮（一次性），给整页渲染一个统一的呼吸感 */
-.mdmo .mermaid svg {
-  animation: mdmo-diagram-in 0.4s ease-out both;
-}
-
-@keyframes mdmo-diagram-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* hover 强调（ECharts focus 手感）：悬停节点/切片本体描边加重，其余节点、
-   连线与边线标签淡出退到背景。刻意纯 opacity/stroke-width——不用 transform
-   （节点边界振荡）与 SVG filter（与虚线动画叠加逐帧重栅格化闪烁），过渡放在
-   被改动的属性上（opacity/transition 需挂在 g.node 与 path.pieCircle 自身）。
-   :has() 需 Chrome 105+/WebView 新内核。饼图切片必须 !important：mermaid 按
-   svg id 注入 #id .pieCircle { opacity: 1 }（ID 特异度压过一切类选择器） */
-.mdmo .mermaid .node {
-  transition: opacity 0.25s ease;
-}
-
-.mdmo .mermaid svg:has(.node:hover) .node:not(:hover) {
-  opacity: 0.38;
-}
-
-.mdmo .mermaid svg:has(.node:hover) .flowchart-link,
-.mdmo .mermaid svg:has(.node:hover) .transition,
-.mdmo .mermaid svg:has(.node:hover) .relation,
-.mdmo .mermaid svg:has(.node:hover) .relationshipLine,
-.mdmo .mermaid svg:has(.node:hover) .edgeLabel {
-  opacity: 0.25;
-}
-
-.mdmo .mermaid .node:hover [class*="label-container"] {
-  /* !important 同饼图：mermaid 按 svg id 注入 stroke-width，ID 特异度压过类选择器 */
-  stroke-width: 2.5px !important;
-}
-
-.mdmo .mermaid path.pieCircle {
-  transition: opacity 0.25s ease, stroke-width 0.2s ease;
-}
-
-.mdmo .mermaid svg:has(path.pieCircle:hover) path.pieCircle:not(:hover) {
-  opacity: 0.35 !important;
-}
-
-.mdmo .mermaid path.pieCircle:hover {
-  stroke-width: 2.5px !important;
+/* 部分图型的文字硬编码黑色：数据包图（packetLabel/packetTitle/packetByte 渲染器
+   不设 fill，落到 SVG 默认黑）、树视图（treeView-node-label/dir 默认 black）、
+   Wardley 节点标签（wardley-node-label 硬编码 #000）——暗色主题不可读，
+   按类覆写为主题前景色（!important 防 mermaid 注入样式反压） */
+.mdmo .mermaid .packetLabel,
+.mdmo .mermaid .packetTitle,
+.mdmo .mermaid .packetByte,
+.mdmo .mermaid .treeView-node-label,
+.mdmo .mermaid .treeView-node-dir,
+.mdmo .mermaid .wardley-node-label {
+  fill: var(--mdmo-fg) !important;
 }
 
 /* 尊重系统「减少动态效果」偏好：全部动效停用；流程图连线退回实线，
@@ -564,12 +515,6 @@
 
   .mdmo .mermaid .flowchart-link {
     stroke-dasharray: none;
-  }
-
-  .mdmo .mermaid svg {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 
   .mdmo .mermaid .node rect,
@@ -604,7 +549,10 @@
 
 /* mermaid 11.17 起 edgeLabel 类名落在 span 自身（div.labelBkg > span.edgeLabel > p），
    注入样式 .edgeLabel { background-color } 会把这个 span 涂成暖白内芯，盖住 div 的
-   米色芯片——亮色主题下呈「白块」。span 自身也强制透明，底色块仍只由 div 画 */
+   米色芯片——亮色主题下呈「白块」。span 自身也强制透明，底色块仍只由 div 画。
+   状态图/泳道图等渲染器还额外注入 .edgeLabel p 的底色（流程图无此规则，故一度
+   看似修完）——p 同样透明化，否则转移标签仍是白芯 */
+.edgeLabel p,
 span.edgeLabel {
   background-color: transparent !important;
 }
@@ -879,4 +827,33 @@ span.edgeLabel {
 .mdmo-annotate-tool[data-active="true"] {
   background: var(--mdmo-accent);
   color: #fff;
+}
+
+/* —— ECharts 沙箱图表容器（hydrateEcharts 生成的 DOM）——
+   占位 pre 由 CSS 隐藏（水合前不闪 JS 源码）；figure 定高（合同），iframe 绝对填满 */
+.mdmo pre.echarts { display: none; }
+.mdmo .mdmo-echarts { position: relative; margin: 1em 0; border: 1px solid var(--mdmo-border); border-radius: var(--mdmo-radius); overflow: hidden; }
+.mdmo .mdmo-echarts iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 0.3s ease; }
+.mdmo .mdmo-echarts--ready iframe { opacity: 1; }
+.mdmo .mdmo-echarts__loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mdmo .mdmo-echarts__loading::after { content: ''; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--mdmo-border); border-top-color: var(--mdmo-accent); animation: mdmo-echarts-spin 0.8s linear infinite; }
+@keyframes mdmo-echarts-spin { to { transform: rotate(360deg) } }
+.mdmo .mdmo-echarts__error { position: absolute; inset: 0; overflow: auto; padding: 1em; font-size: 13px; color: var(--mdmo-fg); }
+.mdmo .mdmo-echarts__error pre { white-space: pre-wrap; font-size: 12px; color: var(--mdmo-fg); background: var(--mdmo-bg-alt); border: 1px solid var(--mdmo-border); border-radius: var(--mdmo-radius); padding: 0.6em; }
+@media (prefers-reduced-motion: reduce) { .mdmo .mdmo-echarts__loading::after { animation: none } .mdmo .mdmo-echarts iframe { transition: none } }
+
+/* —— ECharts 灯箱（openEchartsLightbox：全新沙箱 iframe 重新水合，非 svg 克隆）——
+   overlay 带 .mdmo 类，iframe/loading/错误面板直接复用上方 echarts 节选择器；
+   此处只补灯箱特有布局：定宽居中，高度由 JS 内联（min(86vh, max(原高×1.4, 480px))） */
+.mdmo-lightbox figure.mdmo-echarts--lightbox {
+  position: relative;
+  width: min(92vw, 1200px);
+  margin: auto;
+}
+
+/* mermaid 用隐藏量宽容器预计算边线标签宽度并写死 foreignObject 的 width，
+   中日韩字形在最终字体下比量宽值宽，右侧文字被 foreignObject 视口裁掉
+   （泳道等紧凑布局短边标签最明显）——允许内容溢出可见 */
+.mdmo .mermaid foreignObject {
+  overflow: visible;
 }

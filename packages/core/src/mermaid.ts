@@ -56,7 +56,8 @@ const THEME_VARIABLES: Record<'light' | 'dark', Record<string, unknown>> = {
     // 不补 noteTextColor 时暗色 Note 文字走推导色，落在深底上不可读
     noteTextColor: '#F0EEE6',
     activationBkgColor: '#E08B6D',
-    sequenceNumberColor: '#141413',
+    // 自动编号圆底是橙色 activationBkgColor，深色文字对比不足，改浅字
+    sequenceNumberColor: '#FAF9F5',
     edgeLabelBackground: '#26241F',
     // ER 实体属性行斑马纹：不覆写时 base 主题从 mainBkg 推导偏白，暗色下刺眼
     rowOdd: '#141413',
@@ -131,6 +132,23 @@ function applyDiagramPalettes(theme: 'light' | 'dark', vars: Record<string, unkn
     vars.emRelationStroke = '#8A8171'
     vars.emSwimlaneBackgroundOdd = '#F5F1E8'
     vars.emSwimlaneBackgroundStroke = '#E3DFD3'
+    // 铁路图家族：默认 terminalFill 淡黄 #FFFFC0 + 文字色解析飘移，暗色下浅底浅字不可读
+    vars.railroad = {
+      terminalFill: '#FFF8DC',
+      terminalStroke: '#B9AE97',
+      terminalTextColor: '#141413',
+      nonTerminalFill: '#F5F1E8',
+      nonTerminalStroke: '#D97757',
+      nonTerminalTextColor: '#141413',
+      lineColor: '#8A8171',
+      markerFill: '#8A8171',
+      ruleNameColor: '#141413',
+      commentFill: '#F5F1E8',
+      commentStroke: '#8A8171',
+      commentTextColor: '#141413',
+      specialFill: '#F5F1E8',
+      specialStroke: '#D97757',
+    }
   } else {
     vars.taskBkgColor = '#26241F'
     vars.taskBorderColor = '#8A8171'
@@ -163,6 +181,22 @@ function applyDiagramPalettes(theme: 'light' | 'dark', vars: Record<string, unkn
     vars.emRelationStroke = '#8A8171'
     vars.emSwimlaneBackgroundOdd = '#1B1A17'
     vars.emSwimlaneBackgroundStroke = '#3B382F'
+    vars.railroad = {
+      terminalFill: '#26241F',
+      terminalStroke: '#8A8171',
+      terminalTextColor: '#F0EEE6',
+      nonTerminalFill: '#26241F',
+      nonTerminalStroke: '#D97757',
+      nonTerminalTextColor: '#F0EEE6',
+      lineColor: '#8A8171',
+      markerFill: '#8A8171',
+      ruleNameColor: '#F0EEE6',
+      commentFill: '#1F1D1A',
+      commentStroke: '#8A8171',
+      commentTextColor: '#F0EEE6',
+      specialFill: '#26241F',
+      specialStroke: '#D97757',
+    }
   }
   // XY 图表文字与背景：backgroundColor 必须在 themeVariables 层给（背景矩形吃
   // themeConfig 与主题默认合并，config 层只管宽高压不到它）；文字字段也要显式写死——
@@ -185,6 +219,104 @@ function applyDiagramPalettes(theme: 'light' | 'dark', vars: Record<string, unkn
   }
   // 雷达标题走顶层 titleColor（base 默认 #F9FFFE 近白，亮色主题下隐形）
   vars.titleColor = ink
+  // Cynefin：五域底色默认是柔和浅色（暗色下白字压浅底不可读），暗色给同色相深底；
+  // 文字/标签/边界线显式跟主题走
+  if (light) {
+    vars.cynefin = {
+      textColor: '#141413',
+      labelColor: '#141413',
+      boundaryColor: '#8A8171',
+      cliffColor: '#B85C3E',
+      arrowColor: '#8A8171',
+    }
+  } else {
+    vars.cynefin = {
+      complexBg: '#1E2B24',
+      complicatedBg: '#1E2632',
+      chaoticBg: '#33221C',
+      clearBg: '#2E2A1E',
+      confusionBg: '#272032',
+      textColor: '#F0EEE6',
+      labelColor: '#F0EEE6',
+      boundaryColor: '#8A8171',
+      cliffColor: '#D47352',
+      arrowColor: '#8A8171',
+    }
+  }
+  // Wardley：节点标签等部分文字硬编码 #000/#222（主题键只覆盖轴/阶段/注记），
+  // 显式给一套能压住硬编码的字段；残余黑字由 theme.css 类选择器兜底
+  if (light) {
+    vars.wardley = {
+      backgroundColor: '#FAF9F5',
+      axisColor: '#8A8171',
+      axisTextColor: '#141413',
+      componentFill: '#F0EEE6',
+      componentStroke: '#D97757',
+      componentLabelColor: '#141413',
+      linkStroke: '#8A8171',
+      evolutionStroke: '#B85C3E',
+      annotationStroke: '#8A8171',
+      annotationTextColor: '#141413',
+      annotationFill: '#FAF9F5',
+    }
+    // Git 图：分支线/提交环用分类板（默认从 primaryColor 色相旋转得土橄榄色）
+    cat.forEach((c, i) => {
+      vars[`git${i}`] = c
+      vars[`gitInv${i}`] = ink
+    })
+    vars.branchLabelColor = '#FAF9F5'
+    vars.commitLabelColor = '#141413'
+    vars.commitLabelBackground = '#FAF9F5'
+    vars.tagLabelColor = '#141413'
+    vars.tagLabelBackground = '#F5F1E8'
+    vars.tagLabelBorder = '#B9AE97'
+    // 架构图：服务框/分组框默认 #777/#000 黑灰系
+    vars.archEdgeColor = '#8A8171'
+    vars.archEdgeArrowColor = '#8A8171'
+    vars.archGroupBorderColor = '#D97757'
+    vars.archGroupBorderWidth = '1.5px'
+    // 树视图：labelColor/lineColor 默认 black（暗色不可读），描述/图标默认蓝灰绿
+    vars.treeView = {
+      labelColor: '#141413',
+      lineColor: '#E3DFD3',
+      iconColor: '#8A8171',
+      descriptionColor: '#8A8171',
+    }
+  } else {
+    vars.wardley = {
+      backgroundColor: '#141413',
+      axisColor: '#8A8171',
+      axisTextColor: '#F0EEE6',
+      componentFill: '#26241F',
+      componentStroke: '#8A8171',
+      componentLabelColor: '#F0EEE6',
+      linkStroke: '#8A8171',
+      evolutionStroke: '#D47352',
+      annotationStroke: '#8A8171',
+      annotationTextColor: '#F0EEE6',
+      annotationFill: '#141413',
+    }
+    cat.forEach((c, i) => {
+      vars[`git${i}`] = c
+      vars[`gitInv${i}`] = ink
+    })
+    vars.branchLabelColor = '#F0EEE6'
+    vars.commitLabelColor = '#F0EEE6'
+    vars.commitLabelBackground = '#26241F'
+    vars.tagLabelColor = '#F0EEE6'
+    vars.tagLabelBackground = '#1F1D1A'
+    vars.tagLabelBorder = '#8A8171'
+    vars.archEdgeColor = '#8A8171'
+    vars.archEdgeArrowColor = '#8A8171'
+    vars.archGroupBorderColor = '#D97757'
+    vars.archGroupBorderWidth = '1.5px'
+    vars.treeView = {
+      labelColor: '#F0EEE6',
+      lineColor: '#3B382F',
+      iconColor: '#A8A29E',
+      descriptionColor: '#A8A29E',
+    }
+  }
 }
 
 export async function hydrateMermaid(root: ParentNode, theme: 'light' | 'dark'): Promise<void> {
@@ -202,8 +334,71 @@ export async function hydrateMermaid(root: ParentNode, theme: 'light' | 'dark'):
     // 桑基连线默认取节点色的彩虹渐变，改统一暖灰融入版面；节点色是 d3
     // schemeTableau10 硬编码（svg 无类名，CSS 无法安全定向），暂保留
     sankey: { linkColor: theme === 'light' ? '#C9BFA8' : '#4A443C' },
+    // C4 元素填色走 config（person/system/external 各自带 bg/border 键）：
+    // 默认是 Structurizr 蓝灰系，全部换成品牌暖色；external 用灰阶表达「外部」
+    c4: theme === 'light'
+      ? {
+          person_bg_color: '#D97757',
+          person_border_color: '#B85C3E',
+          external_person_bg_color: '#8A8171',
+          external_person_border_color: '#6B6658',
+          system_bg_color: '#D97757',
+          system_border_color: '#B85C3E',
+          external_system_bg_color: '#8A8171',
+          external_system_border_color: '#6B6658',
+          system_db_bg_color: '#C46540',
+          system_db_border_color: '#8F3A28',
+          system_queue_bg_color: '#007A5B',
+          system_queue_border_color: '#00573F',
+          container_bg_color: '#E08B6D',
+          container_border_color: '#B85C3E',
+          external_container_bg_color: '#8A8171',
+          external_container_border_color: '#6B6658',
+          component_bg_color: '#C46540',
+          component_border_color: '#8F3A28',
+          external_component_bg_color: '#8A8171',
+          external_component_border_color: '#6B6658',
+        }
+      : {
+          person_bg_color: '#D47352',
+          person_border_color: '#E88B6A',
+          external_person_bg_color: '#4A443C',
+          external_person_border_color: '#8A8171',
+          system_bg_color: '#D47352',
+          system_border_color: '#E88B6A',
+          external_system_bg_color: '#4A443C',
+          external_system_border_color: '#8A8171',
+          system_db_bg_color: '#007A5B',
+          system_db_border_color: '#67C2A5',
+          system_queue_bg_color: '#3568A0',
+          system_queue_border_color: '#8FA8CC',
+          container_bg_color: '#B85C3E',
+          container_border_color: '#D47352',
+          external_container_bg_color: '#4A443C',
+          external_container_border_color: '#8A8171',
+          component_bg_color: '#8F3F7C',
+          component_border_color: '#C98BB2',
+          external_component_bg_color: '#4A443C',
+          external_component_border_color: '#8A8171',
+        },
   })
   // brief 的 rootNode 选项在 mermaid 公开 API（v10~v13）中并不存在；等价语义：nodes 直接限定在
   // root 内查找（nodes 设置后 querySelector 被忽略），避免误染整篇文档。
   await mermaid.run({ nodes: root.querySelectorAll<HTMLElement>('.mermaid') })
+  // C4 关系/边界标签硬编码 #444444（元素无类名、主题变量覆盖不到），暗色下 1.9:1
+  // 不可读——水合后按计算色把命中文字替换为主题次级色。以 svg 内存在 .c4-shape
+  // 识别 C4 图，避免误伤其他图型的同色文字
+  if (theme === 'dark') {
+    root.querySelectorAll('svg').forEach((svg) => {
+      if (!svg.querySelector('.c4-shape')) return
+      svg.querySelectorAll<SVGElement>('text').forEach((t) => {
+        if (getComputedStyle(t).fill === 'rgb(68, 68, 68)') t.style.fill = '#A8A29E'
+      })
+    })
+  }
+  // 边线标签置顶：泳道等紧凑布局里标签坐标落在短边中点，会被后绘制的节点盖住
+  // （「需改码」式截断）。SVG 按文档顺序绘制，把边线标签容器挪到 svg 末尾即最上层
+  root.querySelectorAll('svg').forEach((svg) => {
+    svg.querySelectorAll('g.edgeLabels').forEach((g) => svg.append(g))
+  })
 }
