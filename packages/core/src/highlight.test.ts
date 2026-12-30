@@ -65,3 +65,24 @@ describe('代码高亮', () => {
     expect(highlightCode('<b>', '')).toBe('&lt;b&gt;')
   })
 })
+
+describe('echarts 占位', () => {
+  const md = createMd()
+  it('echarts 围栏输出占位（源码转义、不走 hljs）', () => {
+    const h = md.render('```echarts\n{"a":1}\n```')
+    expect(h).toContain('<pre class="echarts"'); expect(h).toContain('{"a":1}'); expect(h).not.toContain('hljs')
+  })
+  it('缺省高度 360；height=240 落 data-height；病态值 clamp [80,4000] / 非法回退 360', () => {
+    expect(md.render('```echarts\n{}\n```')).toContain('data-height="360"')
+    expect(md.render('```echarts height=240\n{}\n```')).toContain('data-height="240"')
+    expect(md.render('```echarts height=0\n{}\n```')).toContain('data-height="80"')
+    expect(md.render('```echarts height=99999\n{}\n```')).toContain('data-height="4000"')
+    expect(md.render('```echarts height=abc\n{}\n```')).toContain('data-height="360"')
+  })
+  it('含 </script> 的源码安全转义不破 DOM；mermaid 严格匹配不误伤；非 echarts 围栏照旧', () => {
+    const h = md.render('```echarts\nconst s = "</script>"\n```')
+    expect(h).toContain('&lt;/script&gt;')
+    expect(md.render('```echartsx\n{}\n```')).not.toContain('<pre class="echarts"')
+    expect(md.render('```\n{}\n```')).toContain('hljs')
+  })
+})

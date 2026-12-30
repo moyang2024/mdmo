@@ -35,6 +35,15 @@ export function applyCodeHighlighting(md: MarkdownIt): void {
     const token = tokens[idx]
     const info = token.info ? md.utils.unescapeAll(token.info).trim() : ''
     const langName = info ? info.split(/\s+/)[0] : ''
+    // echarts 围栏不走高亮：占位（源码转义 + data-height 合同），由 hydrateEcharts 替换为沙箱 iframe。
+    // info 首词命中（mermaid 是整串严格相等；echarts 要支持 height= meta）。
+    // 高度合同：\d+ 命中即 clamp [80,4000]（height=0 → 80）；无数字命中（缺失/非法）回退 360
+    const metaWords = info.split(/\s+/)
+    if (metaWords[0] === 'echarts') {
+      const hm = /\bheight=(\d+)\b/.exec(info)
+      const h = hm ? Math.min(4000, Math.max(80, Number(hm[1]))) : 360
+      return `<pre class="echarts" data-height="${h}">${escapeHtml(token.content)}</pre>\n`
+    }
     // mermaid 围栏不走高亮：先于高亮判断输出占位（源码转义），由 hydrateMermaid 异步替换为 SVG
     if (info === 'mermaid') {
       return `<pre class="mermaid">${escapeHtml(token.content)}</pre>\n`
