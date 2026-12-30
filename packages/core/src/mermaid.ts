@@ -330,6 +330,10 @@ export async function hydrateMermaid(root: ParentNode, theme: 'light' | 'dark'):
     themeVariables: THEME_VARIABLES[theme],
     // 空间不足时保持自然尺寸、由容器横向滚动（比整体缩放到看不清更可读）
     flowchart: { curve: 'basis', useMaxWidth: false, padding: 14, nodeSpacing: 55, rankSpacing: 55 },
+    // 甘特默认按日打刻度，窄面板（VSCode 预览 ~700px）下日期标签互相挤压成
+    // 「12-2012-21」串——隔日刻度对常见周/月跨度都合适；单位须全称 day（正则
+    // ^([1-9]\d*)(...|day|week|month)$），文档可用 tickInterval 指令自调
+    gantt: { tickInterval: '2day' },
     sequence: { useMaxWidth: false, mirrorActors: false, boxMargin: 12, actorMargin: 60, width: 220 },
     // 桑基连线默认取节点色的彩虹渐变，改统一暖灰融入版面；节点色是 d3
     // schemeTableau10 硬编码（svg 无类名，CSS 无法安全定向），暂保留
