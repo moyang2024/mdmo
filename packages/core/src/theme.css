@@ -459,10 +459,24 @@
   stroke: #d97757;
 }
 
-/* 粒子流动动画：连线虚线滚动（流动感） */
-.mdmo .mermaid .flowchart-link {
+/* 粒子流动动画：连线虚线滚动（流动感）。flowchart 之外扩展到状态转移 / 类图关系 /
+   ER 关系线（同款 7-5 虚线）；时序图只动虚线消息（messageLine1 蚂蚁线），
+   实线消息不动避免满屏流动；甘特 active 条透明度微脉动表达「进行中」 */
+.mdmo .mermaid .flowchart-link,
+.mdmo .mermaid .transition,
+.mdmo .mermaid .relation,
+.mdmo .mermaid .relationshipLine {
   stroke-dasharray: 7 5;
   animation: mdmo-dashdraw 0.8s linear infinite;
+}
+
+.mdmo .mermaid .messageLine1 {
+  animation: mdmo-dashdraw 0.8s linear infinite;
+}
+
+/* 甘特 active 条：实测类名带序号后缀（task active0/done0），用属性包含匹配 */
+.mdmo .mermaid rect.task[class*="active"] {
+  animation: mdmo-task-pulse 2.4s ease-in-out infinite;
 }
 
 @keyframes mdmo-dashdraw {
@@ -471,11 +485,91 @@
   }
 }
 
-/* 尊重系统「减少动态效果」偏好 */
+@keyframes mdmo-task-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* 图表入场：水合完成后淡入上浮（一次性），给整页渲染一个统一的呼吸感 */
+.mdmo .mermaid svg {
+  animation: mdmo-diagram-in 0.4s ease-out both;
+}
+
+@keyframes mdmo-diagram-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* hover 强调（ECharts focus 手感）：悬停节点/切片本体描边加重，其余节点、
+   连线与边线标签淡出退到背景。刻意纯 opacity/stroke-width——不用 transform
+   （节点边界振荡）与 SVG filter（与虚线动画叠加逐帧重栅格化闪烁），过渡放在
+   被改动的属性上（opacity/transition 需挂在 g.node 与 path.pieCircle 自身）。
+   :has() 需 Chrome 105+/WebView 新内核。饼图切片必须 !important：mermaid 按
+   svg id 注入 #id .pieCircle { opacity: 1 }（ID 特异度压过一切类选择器） */
+.mdmo .mermaid .node {
+  transition: opacity 0.25s ease;
+}
+
+.mdmo .mermaid svg:has(.node:hover) .node:not(:hover) {
+  opacity: 0.38;
+}
+
+.mdmo .mermaid svg:has(.node:hover) .flowchart-link,
+.mdmo .mermaid svg:has(.node:hover) .transition,
+.mdmo .mermaid svg:has(.node:hover) .relation,
+.mdmo .mermaid svg:has(.node:hover) .relationshipLine,
+.mdmo .mermaid svg:has(.node:hover) .edgeLabel {
+  opacity: 0.25;
+}
+
+.mdmo .mermaid .node:hover [class*="label-container"] {
+  /* !important 同饼图：mermaid 按 svg id 注入 stroke-width，ID 特异度压过类选择器 */
+  stroke-width: 2.5px !important;
+}
+
+.mdmo .mermaid path.pieCircle {
+  transition: opacity 0.25s ease, stroke-width 0.2s ease;
+}
+
+.mdmo .mermaid svg:has(path.pieCircle:hover) path.pieCircle:not(:hover) {
+  opacity: 0.35 !important;
+}
+
+.mdmo .mermaid path.pieCircle:hover {
+  stroke-width: 2.5px !important;
+}
+
+/* 尊重系统「减少动态效果」偏好：全部动效停用；流程图连线退回实线，
+   其余图型的虚线是语法自带语义（虚线消息/降级路径）故仅停动画不破坏线型 */
 @media (prefers-reduced-motion: reduce) {
-  .mdmo .mermaid .flowchart-link {
+  .mdmo .mermaid .flowchart-link,
+  .mdmo .mermaid .transition,
+  .mdmo .mermaid .relation,
+  .mdmo .mermaid .relationshipLine,
+  .mdmo .mermaid .messageLine1,
+  .mdmo .mermaid rect.task[class*="active"] {
     animation: none;
+  }
+
+  .mdmo .mermaid .flowchart-link {
     stroke-dasharray: none;
+  }
+
+  .mdmo .mermaid svg {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   .mdmo .mermaid .node rect,

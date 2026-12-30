@@ -14,7 +14,7 @@
 
 ### 流程图（flowchart-v2）
 
-子图、多形状节点、虚线/无箭头连线与节点样式。注意 `style` 覆写**只动描边不动填充**：写死浅色填充会在暗色主题下与主题文字色冲突（浅底浅字不可读），填充永远交给主题变量：
+子图、多形状节点、虚线/无箭头连线与节点样式。注意 `style` 覆写**只动描边颜色不动宽度/填充**：写死填充会在暗色主题下浅底浅字不可读；写死 stroke-width 会以内联 `!important` 落到节点上（mermaid 用户样式语义），hover 描边加重对它失效：
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,7 @@ flowchart TD
     SG --> B{{分流}} --> C[(存储)]
     C -.->|降级| D>兜底]
     E((缓存)) --- F[清空]
-    style B stroke:#D97757,stroke-width:2px
+    style B stroke:#D97757
 ```
 
 ### 流程图（graph 关键字，v1 检测器）
