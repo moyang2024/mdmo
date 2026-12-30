@@ -1,6 +1,6 @@
 # ECharts 全图族验收样例
 
-对齐 `samples/mermaid-all.md` 的定位：一次覆盖 ECharts core 2D 主要图族，供双宿主明暗主题人工核对与自动化验收。共 **28** 个围栏：折线/柱状/散点/饼/玫瑰/雷达/热力/树图/矩形树图/旭日/盒须/K线/关系/仪表/漏斗/平行坐标/桑基/主题河流/日历/custom/dataset/极坐标/象形柱/路径线/标注/嵌套饼/分段视觉映射/dataZoom，三档图源合同均有落样（档①见第 23 节，合同专项细样另见 `samples/echarts.md`）。geo / map 需要注册地图资产，离线包不含，故不在覆盖范围。
+对齐 `samples/mermaid-all.md` 的定位：一次覆盖 ECharts core 2D 主要图族，供双宿主明暗主题人工核对与自动化验收。共 **28** 个围栏：折线/柱状/散点/饼/玫瑰/雷达/热力/树图/矩形树图/旭日/盒须/K线/关系/仪表/漏斗/平行坐标/桑基/主题河流/日历/custom/dataset/极坐标/象形柱/标注/嵌套饼/分段视觉映射/dataZoom/timeline 组件轮播，三档图源合同均有落样（档①见第 23 节，合同专项细样另见 `samples/echarts.md`）。**不在覆盖范围**：geo / map（需注册地图资产，离线包不含）；lines 系列（echarts 6.1.0 直角坐标系坐标映射损坏、geo 坐标系需地图，均为上游缺陷）。
 
 所有数据为确定性公式生成，无随机数；tooltip / formatter 类函数按档②书写。
 
@@ -212,9 +212,9 @@ const option = {
   parallel: { layout: "vertical" },
   legend: { top: 4 },
   series: [
-    { name: "稳健型", type: "parallel", data: mk(6, [12, 5, 2, 2, 30], [3, 1.5, 0.5, 1, 5]), lineStyle: { width: 1.4, opacity: 0.5 } },
-    { name: "均衡型", type: "parallel", data: mk(6, [22, 10, 3.5, 5, 45], [4, 2, 0.6, 1.2, 6]), lineStyle: { width: 1.4, opacity: 0.5 } },
-    { name: "激进型", type: "parallel", data: mk(6, [32, 15, 5, 9, 60], [4, 2, 0.8, 1.5, 5]), lineStyle: { width: 1.4, opacity: 0.5 } }
+    { name: "稳健型", type: "parallel", data: mk(6, [12, 5, 2, 2, 30], [3, 1.5, 0.5, 1, 5], 0), lineStyle: { width: 1.4, opacity: 0.5 } },
+    { name: "均衡型", type: "parallel", data: mk(6, [22, 10, 3.5, 5, 45], [4, 2, 0.6, 1.2, 6], 2), lineStyle: { width: 1.4, opacity: 0.5 } },
+    { name: "激进型", type: "parallel", data: mk(6, [32, 15, 5, 9, 60], [4, 2, 0.8, 1.5, 5], 4), lineStyle: { width: 1.4, opacity: 0.5 } }
   ]
 }
 ```
@@ -374,31 +374,25 @@ if (option && typeof option === "object") {
 { "tooltip": {}, "xAxis": { "type": "category", "data": ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] }, "yAxis": { "type": "value", "max": 60 }, "series": [{ "type": "pictorialBar", "symbol": "roundRect", "symbolRepeat": true, "symbolSize": ["62%", "34%"], "symbolMargin": 1, "symbolClip": true, "z": 10, "data": [34, 52, 28, 66, 41, 58, 47] }] }
 ```
 
-## 25. 路径线 lines（档② · 直角坐标系 + 特效轨迹）
+## 25. timeline 组件轮播（档② · option 数组自动播放）
 
 ```echarts
-const flights = []
-for (let i = 0; i < 18; i++) {
-  const x0 = i % 6 * 15 + 5
-  const y0 = Math.floor(i / 6) * 25 + 12
-  const pts = []
-  for (let s = 0; s <= 10; s++) {
-    const t = s / 10
-    pts.push([Number((x0 + t * 60).toFixed(1)), Number((y0 + Math.sin(t * Math.PI) * 16 + t * 12).toFixed(1))])
-  }
-  flights.push({ coords: pts })
-}
+const years = ["2023", "2024", "2025"]
+const cats = ["core", "chrome", "vscode", "docs", "samples"]
+const valueFor = (yi, ci) => Math.round(30 + 22 * Math.abs(Math.sin(yi * 1.3 + ci)) + ci * 6 - yi * 4)
+const options = years.map((y, yi) => ({
+  series: [{ data: cats.map((_, ci) => valueFor(yi, ci)) }]
+}))
 const option = {
-  xAxis: { type: "value", max: 90 },
-  yAxis: { type: "value", max: 70 },
-  series: [{
-    type: "lines",
-    coordinateSystem: "cartesian2d",
-    polyline: true,
-    lineStyle: { width: 1.2, opacity: 0.5, curveness: 0 },
-    effect: { show: true, symbol: "arrow", symbolSize: 5, trailLength: 0.35 },
-    data: flights
-  }]
+  baseOption: {
+    timeline: { data: years, autoplay: true, playInterval: 1600, top: 4 },
+    xAxis: { type: "category", data: cats },
+    yAxis: { type: "value", max: 80 },
+    series: [{ type: "bar", itemStyle: { borderRadius: [4, 4, 0, 0] } }]
+  },
+  options: years.map((y, yi) => ({
+    series: [{ data: cats.map((_, ci) => valueFor(yi, ci)) }]
+  }))
 }
 ```
 
