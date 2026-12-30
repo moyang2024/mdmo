@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- 沙箱 CSP：unsafe-eval 是三档合同的生命线；不放远程源（完全离线） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
+<title>chart</title>
+</head>
+<body>
+<div id="container"></div>
+<script src="./echarts.min.js"></script>
+<script src="./sandbox-main.js"></script>
+</body>
+</html>

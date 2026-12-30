@@ -11,6 +11,8 @@ export interface SandboxEcharts {
     setOption(o: unknown): void
     resize(): void
   }
+  /** 沙箱入口在任何求值前做 'default'/'mdmo' 双保险注册（决策 14）；透传直达真 echarts */
+  registerTheme(name: unknown, theme: unknown): void
   [k: string]: unknown
 }
 
