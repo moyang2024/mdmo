@@ -183,14 +183,23 @@ const option = {
 { "tooltip": { "trigger": "item" }, "series": [{ "name": "转化", "type": "funnel", "left": "12%", "width": "76%", "min": 0, "max": 100, "gap": 3, "label": { "show": true, "position": "inside" }, "data": [ { "value": 100, "name": "打开文档" }, { "value": 82, "name": "看到图表" }, { "value": 64, "name": "悬停 tooltip" }, { "value": 47, "name": "打开灯箱" }, { "value": 31, "name": "切换主题" } ] }] }
 ```
 
-## 15. 平行坐标（档② · 循环生成，height=420）
+## 15. 平行坐标（档② · 三组画像分色，height=420）
 
 ```echarts height=420
 const dims = ["预算", "人力", "周期", "风险", "收益"]
-const lines = []
-for (let i = 0; i < 30; i++) {
-  const t = i * 0.35
-  lines.push([Number((20 + Math.sin(t) * 15).toFixed(1)), Number((10 + Math.cos(t) * 8).toFixed(1)), 2 + (i % 5), Number((Math.abs(Math.sin(t * 2)) * 10).toFixed(1)), Number((40 + Math.sin(t + 1) * 25).toFixed(1))])
+const mk = (n, base, spread, seed) => {
+  const rows = []
+  for (let i = 0; i < n; i++) {
+    const t = i * 0.9 + seed
+    rows.push([
+      Number((base[0] + Math.sin(t) * spread[0]).toFixed(1)),
+      Number((base[1] + Math.cos(t) * spread[1]).toFixed(1)),
+      Number((base[2] + Math.sin(t + 1) * spread[2]).toFixed(1)),
+      Number((base[3] + Math.cos(t + 2) * spread[3]).toFixed(1)),
+      Number((base[4] + Math.sin(t + 3) * spread[4]).toFixed(1))
+    ])
+  }
+  return rows
 }
 const option = {
   parallelAxis: [
@@ -201,7 +210,12 @@ const option = {
     { dim: 4, name: dims[4], min: 0, max: 70 }
   ],
   parallel: { layout: "vertical" },
-  series: [{ type: "parallel", data: lines, lineStyle: { width: 1.4, opacity: 0.6 }, smooth: true }]
+  legend: { top: 4 },
+  series: [
+    { name: "稳健型", type: "parallel", data: mk(6, [12, 5, 2, 2, 30], [3, 1.5, 0.5, 1, 5]), lineStyle: { width: 1.4, opacity: 0.5 } },
+    { name: "均衡型", type: "parallel", data: mk(6, [22, 10, 3.5, 5, 45], [4, 2, 0.6, 1.2, 6]), lineStyle: { width: 1.4, opacity: 0.5 } },
+    { name: "激进型", type: "parallel", data: mk(6, [32, 15, 5, 9, 60], [4, 2, 0.8, 1.5, 5]), lineStyle: { width: 1.4, opacity: 0.5 } }
+  ]
 }
 ```
 
