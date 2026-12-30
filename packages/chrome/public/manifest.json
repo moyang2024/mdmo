@@ -49,5 +49,12 @@
   "background": {
     "service_worker": "background.js"
   },
-  "message_serialization": "structured_clone"
+  "message_serialization": "structured_clone",
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-eval'; child-src 'self'"
+  },
+  "sandbox": { "pages": ["echarts/sandbox.html"] },
+  "web_accessible_resources": [
+    { "resources": ["echarts/*"], "matches": ["file:///*"] }
+  ]
 }

@@ -14,7 +14,7 @@
  * 点击委托：无需拦截——内部 md 链接 href 已被 core 改写为绝对 file:// URL（data-mdmo-href
  * 仅是原始 ref 标记），浏览器默认导航 → 页面重载 → 本脚本再次接管。
  */
-import { renderMarkdown, hydrateMermaid, decodeText, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, mountAnnotate } from '@mdmo/core'
+import { renderMarkdown, hydrateMermaid, hydrateEcharts, decodeText, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, mountAnnotate } from '@mdmo/core'
 
 // 消息协议（与 background.ts 逐字一致；Task 11 复用）
 // bytes 字节级直传依赖 manifest 的 "message_serialization":"structured_clone"（偏差见任务报告）。
@@ -117,12 +117,13 @@ async function takeover(): Promise<void> {
   // 顺序钉死：替换 → mermaid → TOC → 主题。mermaid 配色是水合时按主题「烧」进 SVG 的，
   // 主题变化必须经 rerenderIfMd 整页重渲染才能跟随（applyTheme 只翻 CSS 变量）
   const mode = await getThemeMode()
+  const dark = resolveDark(mode)
+  const sandboxUrl = chrome.runtime.getURL('echarts/sandbox.html')
+  hydrateEcharts(document.body, dark ? 'dark' : 'light', { sandboxUrl })
   enhanceCodeBlocks(document.body)
-  hydrateMermaid(document.body, resolveDark(mode) ? 'dark' : 'light')
-    .then(() => enhanceDiagrams(document.body))
-    .catch((e: unknown) =>
-    console.warn('[mdmo] mermaid 水合失败', e),
-  )
+  hydrateMermaid(document.body, dark ? 'dark' : 'light')
+    .catch((e: unknown) => console.warn('[mdmo] mermaid 水合失败', e))
+    .finally(() => enhanceDiagrams(document.body, { echarts: { sandboxUrl, theme: dark ? 'dark' : 'light' } }))
   document.body.appendChild(createTocPanel(rendered.toc))
   // 批注层幂等重挂：整文档替换后节点随模块单例存活，重挂即恢复墨迹与会话态（spec 决策 12）
   mountAnnotate()

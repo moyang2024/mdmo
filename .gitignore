@@ -7,3 +7,4 @@ packages/vscode/media/
 releases/
 *.vsix
 .claude/worktrees/
+packages/chrome/public/echarts/

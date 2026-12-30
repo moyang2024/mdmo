@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build --config vite.content.config.ts && vite build --config vite.config.ts",
+    "build": "node ../core/scripts/copy-echarts-assets.mjs public/echarts && vite build --config vite.content.config.ts && vite build --config vite.config.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {
