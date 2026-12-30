@@ -3,6 +3,8 @@
 // mermaid 全量包体大：只在真正水合时动态 import，core 的静态使用方（Chrome MV3 service worker
 // 里只 render 不水合等场景）不被迫加载 mermaid。本模块严禁顶层静态 import('mermaid')。
 
+import { CATEGORICAL } from './palette'
+
 // 主题变量采用墨阳 MD 主题色（暖米色底 / 暖炭黑文字 / 赤陶橙强调色）。
 // 节点/子图/参与者填充用同色系暖底 + 赤陶橙描边，连线用暖灰保证明暗两套均可见；
 // useMaxWidth 关闭（紧凑空间横向滚动而非缩成不可读的一小条，见 theme.css .mermaid 容器）。
@@ -64,15 +66,7 @@ const THEME_VARIABLES: Record<'light' | 'dark', Record<string, unknown>> = {
   },
 }
 
-// 分类色板（饼图切片 pie1..12、时间线/旅程 cScale0..11）：暖色为主 + 蓝绿/蓝紫互补锚点，
-// 保证红绿色盲下相邻槽位仍可区分。经 dataviz 六检验证（OKLab 明度带、色度下限、相邻对
-// CVD ΔE>=6、普通视觉 ΔE>=15、表面对比）后入库，顺序即消费顺序——**勿重排、勿增删**，
-// 改动任何一项都必须重跑验证。两个遗留 WARN 均有次级编码豁免：切片有表面色间隙 +
-// 百分比直标 + 图例；时间线分区框内有文字标签。
-const CATEGORICAL: Record<'light' | 'dark', string[]> = {
-  light: ['#D97757', '#007A5B', '#D19E3F', '#8F3F7C', '#C46540', '#3568A0', '#E08B6D', '#5560B0', '#C2A21A', '#8A4470', '#E07B3A', '#2E7D4F'],
-  dark: ['#D47352', '#007A5B', '#B0892C', '#8F3F7C', '#C46540', '#3568A0', '#C67A5C', '#5560B0', '#9E8F20', '#9A5580', '#C67A3C', '#0B7A50'],
-}
+// 分类色板已抽到 palette.ts 共享层（echarts 通道复用），纪律说明见彼处注释。
 
 // 把分类板按槽位写进主题变量，并落各图型的专属配色（全部经预览页明暗实渲验证）：
 // - pieN 切片描边=表面色成 2px 间隙、opacity 1（默认 0.7 发灰）
