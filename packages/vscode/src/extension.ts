@@ -62,7 +62,7 @@ function assetNames(extensionUri: vscode.Uri): AssetNames {
 // CSP 模板（裁定钉死值：img-src 含 https:——Chrome 对用户文档里的远程图默认加载，
 // VSCode 拦下即两端不一致；style-src 保留 'unsafe-inline' 供内联样式与宿主壳）
 function cspFor(cspSource: string): string {
-  return `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} data: https:; font-src ${cspSource}; script-src ${cspSource}`
+  return `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} data: https:; font-src ${cspSource}; frame-src ${cspSource}; script-src ${cspSource}`
 }
 
 function buildHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {

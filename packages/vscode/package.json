@@ -24,7 +24,7 @@
   },
   "main": "./out/extension.js",
   "scripts": {
-    "build": "pnpm build:host && pnpm build:webview",
+    "build": "pnpm build:host && pnpm build:webview && node ../core/scripts/copy-echarts-assets.mjs media/webview/assets/echarts",
     "build:host": "node esbuild.mjs",
     "build:webview": "vite build",
     "package": "node ../../scripts/pack-vscode.mjs"
