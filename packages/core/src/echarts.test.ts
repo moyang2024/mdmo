@@ -38,6 +38,15 @@ describe('hydrateEcharts', () => {
     hydrateEcharts(document.body, 'light', ASSETS)
     expect(document.querySelectorAll('figure.mdmo-echarts').length).toBe(1)
   })
+  it('sandboxHtml 模式：srcdoc 原样注入（自包含组装稿由宿主侧完成）', () => {
+    makePre('{}')
+    const html = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'unsafe-inline\' \'unsafe-eval\'"></head><body><div id="container"></div><script>/* echarts 内联 */</script></body></html>'
+    hydrateEcharts(document.body, 'light', { sandboxUrl: 'https://cdn.example/assets/echarts/sandbox.html', sandboxHtml: html })
+    const iframe = document.querySelector('figure.mdmo-echarts iframe')!
+    expect(iframe.getAttribute('src')).toBeNull()
+    expect(iframe.getAttribute('srcdoc')).toBe(html)
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts')
+  })
 })
 
 describe('mountChartFigure 状态机', () => {

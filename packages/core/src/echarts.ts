@@ -7,9 +7,14 @@
 
 import { echartsThemeTokens } from './palette'
 
-/** 沙箱资产定位（宿主把 Task 4 构建产物拷进扩展后传入的 URL） */
+/** 沙箱资产定位。sandboxUrl 两种宿主都传：Chrome 作 iframe src；VSCode 仅作日志/URL 基准，
+ * 真正文档走 sandboxHtml——VSCode webview 资源加载器拒绝 iframe 主文档加载 .html
+ * （ERR_CONNECTION_CLOSED），且不透明源里 service worker 被禁、外部脚本静默挂死，
+ * 故 VSCode 传入的 sandboxHtml 必须是**自包含组装稿**（echarts/sandbox-main 全内联、
+ * meta CSP 收紧为 inline+eval、零网络引用），core 原样注入 srcdoc。 */
 export interface EchartsAssets {
   sandboxUrl: string
+  sandboxHtml?: string
 }
 
 /** figure 上挂图源与高度，Task 6 灯箱直接消费，避免再回查 DOM */
@@ -74,7 +79,12 @@ export function mountChartFigure(
 
   const iframe = document.createElement('iframe')
   iframe.setAttribute('sandbox', 'allow-scripts')
-  iframe.src = assets.sandboxUrl
+  if (assets.sandboxHtml !== undefined) {
+    // VSCode 通道：自包含组装稿原样 srcdoc（组装在宿主侧完成——内联脚本 + 收紧版 meta CSP）
+    iframe.srcdoc = assets.sandboxHtml
+  } else {
+    iframe.src = assets.sandboxUrl
+  }
   iframe.title = 'echarts 图表'
 
   figure.append(loading, iframe)

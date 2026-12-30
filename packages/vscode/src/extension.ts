@@ -60,9 +60,15 @@ function assetNames(extensionUri: vscode.Uri): AssetNames {
 }
 
 // CSP 模板（裁定钉死值：img-src 含 https:——Chrome 对用户文档里的远程图默认加载，
-// VSCode 拦下即两端不一致；style-src 保留 'unsafe-inline' 供内联样式与宿主壳）
+// VSCode 拦下即两端不一致；style-src 保留 'unsafe-inline' 供内联样式与宿主壳；
+// script-src 含 'unsafe-eval' + 'unsafe-inline'：echarts 沙箱在 VSCode 走全内联 srcdoc
+// （资源加载器拒绝 iframe 主文档加载 .html；不透明源里 service worker 被禁、外部脚本
+// 静默挂死——故 echarts/sandbox-main 全内联进 srcdoc），srcdoc 继承宿主 CSP，内联执行
+// 与三档求值的 eval 只能由宿主放行。围栏代码仍关在 sandbox="allow-scripts" 不透明源
+// iframe 里，沙箱自身 meta CSP 再收紧为 inline+eval 零网络——放行不扩大围栏代码可达面，
+// 预览正文经 DOMPurify 消毒无脚本注入面）
 function cspFor(cspSource: string): string {
-  return `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} data: https:; font-src ${cspSource}; frame-src ${cspSource}; script-src ${cspSource}`
+  return `default-src 'none'; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} data: https:; font-src ${cspSource}; frame-src ${cspSource}; script-src ${cspSource} 'unsafe-eval' 'unsafe-inline'`
 }
 
 function buildHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {

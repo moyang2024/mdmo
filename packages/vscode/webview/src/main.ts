@@ -16,8 +16,26 @@
  */
 import { renderMarkdown, hydrateMermaid, hydrateEcharts, applyTheme, createTocPanel, enhanceCodeBlocks, enhanceDiagrams, mountAnnotate } from '@mdmo/core'
 import type { HostToWebview, WebviewToHost } from '../../src/protocol'
+// VSCode 的 echarts 沙箱必须**全内联 srcdoc**：资源加载器拒绝 iframe 主文档加载 .html
+// （ERR_CONNECTION_CLOSED），且不透明源里 service worker 被禁、外部脚本静默挂死——
+// 构建期把模板、sandbox-main、echarts 库原文全部内联进 bundle，这里组装成自包含文档。
+import echartsSandboxTemplate from '../../../core/src/assets/echarts-sandbox.html?raw'
+import echartsSandboxMain from '../../../core/dist/echarts-sandbox-main.js?raw'
+import echartsLib from '../../../core/node_modules/echarts/dist/echarts.min.js?raw'
 
 const echartsSandboxUrl = new URL('echarts/sandbox.html', import.meta.url).toString()
+
+// 自包含组装稿：meta CSP 收紧为 inline+eval 零网络（模板原 meta 的 'self' 在不透明源
+// 匹配不到任何资源），两个外部 script 换成内联执行（echarts 库先于 bootstrap）
+const echartsSandboxHtml = echartsSandboxTemplate
+  .replace(
+    /<meta http-equiv="Content-Security-Policy"[^>]*>/i,
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; style-src \'unsafe-inline\'; img-src data:">',
+  )
+  .replace(
+    /<script src="\.\/sandbox-main\.js"><\/script>/i,
+    `<script>${echartsLib}</script>\n<script>${echartsSandboxMain}</script>`,
+  )
 
 // webview 内全局函数（VSCode 注入），TS 需 declare
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void }
@@ -111,7 +129,7 @@ function render(msg: Extract<HostToWebview, { type: 'update' }>): void {
 
   // mermaid 异步水合不阻塞后续（SVG 就绪即换占位），失败仅告警不白屏（同 chrome）
   const sandboxUrl = echartsSandboxUrl
-  hydrateEcharts(root, msg.theme, { sandboxUrl })
+  hydrateEcharts(root, msg.theme, { sandboxUrl: echartsSandboxUrl, sandboxHtml: echartsSandboxHtml })
   void hydrateMermaid(root, msg.theme)
     .catch((e: unknown) => console.warn('[mdmo] mermaid 水合失败', e))
     .finally(() => enhanceDiagrams(root, { echarts: { sandboxUrl, theme: msg.theme } }))
